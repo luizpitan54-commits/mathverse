@@ -1,0 +1,1523 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- Design plan:
+  Layout: Full-page app with sticky nav, hero, topic grid, and interactive explorer sections
+  Color: Deep navy bg with electric blue accent, white text, purple secondary
+  Type: Space Grotesk (display), Inter (body), JetBrains Mono (math/code)
+  Aesthetic risk: Animated mathematical equations floating in hero + interactive canvas
+-->
+<title>MathVerse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* ── Tokens ─────────────────────────────────────── */
+:root {
+  --bg:       #050b18;
+  --bg2:      #0a1628;
+  --bg3:      #0f1f3d;
+  --fg:       #e8f0fe;
+  --fg2:      #8ba3cc;
+  --accent:   #4f8ef7;
+  --accent2:  #7c3aed;
+  --accent3:  #06d6a0;
+  --warn:     #ffd60a;
+  --border:   rgba(79,142,247,0.18);
+  --card-bg:  rgba(10,22,40,0.85);
+  --glow:     rgba(79,142,247,0.25);
+
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body:    'Inter', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #f0f4ff;
+    --bg2:     #e4ebfb;
+    --bg3:     #d6e1f5;
+    --fg:      #0d1b3e;
+    --fg2:     #3d5a8a;
+    --accent:  #2563eb;
+    --accent2: #7c3aed;
+    --accent3: #059669;
+    --warn:    #d97706;
+    --border:  rgba(37,99,235,0.2);
+    --card-bg: rgba(240,244,255,0.9);
+    --glow:    rgba(37,99,235,0.15);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:      #f0f4ff;
+  --bg2:     #e4ebfb;
+  --bg3:     #d6e1f5;
+  --fg:      #0d1b3e;
+  --fg2:     #3d5a8a;
+  --accent:  #2563eb;
+  --accent2: #7c3aed;
+  --accent3: #059669;
+  --warn:    #d97706;
+  --border:  rgba(37,99,235,0.2);
+  --card-bg: rgba(240,244,255,0.9);
+  --glow:    rgba(37,99,235,0.15);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ── Reset / Base ────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+
+/* ── NAV ─────────────────────────────────────────── */
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 100;
+  background: rgba(5,11,24,0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+}
+.nav-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  gap: 16px;
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.02em;
+}
+.nav-logo span { color: var(--fg); }
+.nav-links {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  flex-wrap: wrap;
+}
+.nav-links a {
+  color: var(--fg2);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-links a:hover { background: var(--border); color: var(--fg); }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.theme-toggle {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── HERO ────────────────────────────────────────── */
+.hero {
+  position: relative;
+  min-height: 90vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 80px max(16px, env(safe-area-inset-left, 0px));
+}
+#hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+  width: 100%;
+}
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  color: var(--accent3);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  opacity: 0.9;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  margin-bottom: 24px;
+  background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 50%, var(--accent2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  font-size: 1.15rem;
+  color: var(--fg2);
+  max-width: 540px;
+  margin: 0 auto 36px;
+  line-height: 1.7;
+}
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+  box-shadow: 0 0 24px var(--glow);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 32px var(--glow); }
+.btn-secondary {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-family: var(--font-body);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+.hero-formula {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--accent3);
+  margin-top: 40px;
+  opacity: 0.75;
+  letter-spacing: 0.05em;
+}
+
+/* ── SECTIONS ────────────────────────────────────── */
+section {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 80px 0;
+}
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-bottom: 14px;
+  color: var(--fg);
+}
+.section-sub {
+  color: var(--fg2);
+  font-size: 1rem;
+  max-width: 540px;
+  margin-bottom: 40px;
+  line-height: 1.65;
+}
+
+/* ── TOPIC GRID ──────────────────────────────────── */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.topic-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 24px;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.topic-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 20%, var(--card-accent, var(--accent)), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.topic-card:hover::before { opacity: 0.08; }
+.topic-card:hover { border-color: var(--card-accent, var(--accent)); transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.topic-icon {
+  font-size: 2rem;
+  margin-bottom: 14px;
+  display: block;
+}
+.topic-name {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 8px;
+  letter-spacing: -0.01em;
+}
+.topic-desc {
+  font-size: 0.85rem;
+  color: var(--fg2);
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+.topic-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.06);
+  color: var(--card-accent, var(--accent));
+  border: 1px solid rgba(255,255,255,0.1);
+  display: inline-block;
+}
+
+/* ── DETAIL PANEL ────────────────────────────────── */
+.detail-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  margin-top: 24px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all 0.3s;
+}
+.detail-header {
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.detail-icon { font-size: 1.8rem; }
+.detail-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--fg);
+}
+.detail-close {
+  margin-left: auto;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.detail-close:hover { border-color: var(--accent); color: var(--accent); }
+.detail-body { padding: 28px; }
+.detail-body h4 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 24px 0 10px;
+  color: var(--fg);
+}
+.detail-body h4:first-child { margin-top: 0; }
+.detail-body p { color: var(--fg2); font-size: 0.9rem; line-height: 1.65; margin-bottom: 10px; }
+.formula-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--accent3);
+  margin: 10px 0;
+  overflow-x: auto;
+  line-height: 1.6;
+}
+.formula-box span.comment { color: var(--fg2); }
+.example-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.example-list li {
+  background: var(--bg2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  color: var(--fg2);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.example-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+
+/* ── CALCULATOR ──────────────────────────────────── */
+#calculator-section { scroll-margin-top: 80px; }
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 700px) { .calc-grid { grid-template-columns: 1fr; } }
+.calc-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.calc-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.calc-tab {
+  padding: 12px 20px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--fg2);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--font-body);
+  white-space: nowrap;
+  transition: all 0.2s;
+  border-bottom: 2px solid transparent;
+}
+.calc-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.calc-tab:hover:not(.active) { color: var(--fg); }
+.calc-body { padding: 20px; }
+.calc-input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.calc-label { font-size: 0.8rem; color: var(--fg2); font-weight: 500; }
+.calc-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  width: 100%;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.calc-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,142,247,0.12); }
+.calc-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+.calc-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.calc-result {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--accent3);
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+  word-break: break-word;
+}
+.calc-error { color: #f87171; }
+
+/* ── TIMELINE ────────────────────────────────────── */
+.timeline { position: relative; padding-left: 32px; display: flex; flex-direction: column; gap: 0; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent2), var(--accent3));
+  border-radius: 2px;
+}
+.timeline-item {
+  position: relative;
+  padding: 0 0 32px 20px;
+}
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.timeline-year {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+.timeline-event {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+.timeline-desc { font-size: 0.82rem; color: var(--fg2); line-height: 1.5; }
+
+/* ── QUIZ ────────────────────────────────────────── */
+.quiz-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 36px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  max-width: 640px;
+  margin: 0 auto;
+}
+.quiz-counter {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--fg2);
+  margin-bottom: 10px;
+  letter-spacing: 0.08em;
+}
+.quiz-progress {
+  height: 4px;
+  background: var(--bg2);
+  border-radius: 4px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.quiz-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.quiz-question {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 10px;
+  text-wrap: balance;
+  line-height: 1.4;
+}
+.quiz-hint { font-size: 0.82rem; color: var(--fg2); margin-bottom: 20px; font-style: italic; }
+.quiz-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.quiz-option {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--fg);
+  font-family: var(--font-body);
+  transition: all 0.2s;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quiz-option:hover:not(:disabled) { border-color: var(--accent); background: var(--bg2); }
+.quiz-option:disabled { cursor: default; }
+.quiz-option.correct { border-color: var(--accent3); background: rgba(6,214,160,0.1); color: var(--accent3); }
+.quiz-option.wrong { border-color: #f87171; background: rgba(248,113,113,0.1); color: #f87171; }
+.quiz-opt-letter {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--fg2);
+  background: var(--bg2);
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.quiz-feedback {
+  font-size: 0.88rem;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.quiz-feedback.correct { background: rgba(6,214,160,0.1); color: var(--accent3); border: 1px solid rgba(6,214,160,0.3); }
+.quiz-feedback.wrong { background: rgba(248,113,113,0.1); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
+.quiz-next {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 24px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+.quiz-next:hover { opacity: 0.9; transform: translateY(-1px); }
+.quiz-score {
+  text-align: center;
+  padding: 20px 0;
+}
+.quiz-score-num {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.04em;
+}
+.quiz-score-label { color: var(--fg2); font-size: 0.9rem; margin-bottom: 20px; }
+.quiz-score-msg {
+  font-size: 1rem;
+  color: var(--fg);
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+
+/* ── FORMULAS ────────────────────────────────────── */
+.formulas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.formula-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.formula-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.formula-cat {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  color: var(--accent2);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.formula-name {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 10px;
+}
+.formula-eq {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--accent3);
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+/* ── FOOTER ──────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--border);
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 48px max(16px, env(safe-area-inset-left, 0px));
+  margin-top: 40px;
+}
+.footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.footer-logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--fg);
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+.footer-logo span { color: var(--accent); }
+.footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.footer-links a { font-size: 0.82rem; color: var(--fg2); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--accent); }
+.footer-copy { font-size: 0.75rem; color: var(--fg2); font-family: var(--font-mono); }
+
+/* ── UTILS ───────────────────────────────────────── */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+[hidden] { display: none !important; }
+.mt-4 { margin-top: 1rem; }
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+}
+.inner { max-width: 1280px; margin: 0 auto; }
+
+@media (max-width: 600px) {
+  .nav-links { display: none; }
+  .hero { min-height: 70vh; padding: 60px max(16px, env(safe-area-inset-left, 0px)); }
+  .hero-title { font-size: 2.4rem; }
+  .calc-grid { grid-template-columns: 1fr; }
+  .quiz-card { padding: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+</style>
+
+<!-- NAV -->
+<nav aria-label="Site navigation">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">∑ <span>Math</span>Verse</a>
+    <ul class="nav-links" role="list">
+      <li><a href="#topics">Tópicos</a></li>
+      <li><a href="#calculadora">Calculadora</a></li>
+      <li><a href="#formulas">Fórmulas</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+      <li><a href="#historia">História</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">🌙</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <p class="hero-eyebrow">A linguagem do universo</p>
+    <h1 class="hero-title">Matemática:<br>Do Básico ao Infinito</h1>
+    <p class="hero-sub">Explore álgebra, geometria, cálculo, estatística e muito mais. Com calculadoras interativas, fórmulas essenciais e um quiz para testar seu conhecimento.</p>
+    <div class="hero-actions">
+      <a href="#topics" class="btn-primary">Explorar tópicos →</a>
+      <a href="#quiz" class="btn-secondary">Testar conhecimento</a>
+    </div>
+    <div class="hero-formula">e<sup>iπ</sup> + 1 = 0 &nbsp;·&nbsp; ∫₀^∞ e^(-x²) dx = √π/2 &nbsp;·&nbsp; ∑_{n=1}^∞ 1/n² = π²/6</div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- TOPICS -->
+<section id="topics">
+  <div class="section-label">Áreas da matemática</div>
+  <h2 class="section-title">Tudo começa com um tópico</h2>
+  <p class="section-sub">Clique em qualquer área para ver conceitos, fórmulas e exemplos detalhados.</p>
+  <div class="topic-grid" id="topicGrid" role="list"></div>
+  <div id="topicDetail" aria-live="polite"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CALCULADORA -->
+<section id="calculator-section">
+  <div class="section-label">Ferramentas interativas</div>
+  <h2 class="section-title">Calculadoras</h2>
+  <p class="section-sub">Resolva problemas passo a passo com nossas calculadoras especializadas.</p>
+  <div class="calc-grid">
+    <!-- Equação do 2° grau -->
+    <div class="calc-card">
+      <div class="calc-tabs" role="tablist" aria-label="Calculadora de equação">
+        <button class="calc-tab active" role="tab">Equação 2° Grau</button>
+      </div>
+      <div class="calc-body">
+        <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">ax² + bx + c = 0</p>
+        <div class="calc-input-group">
+          <label class="calc-label" for="qa">Coeficiente a</label>
+          <input class="calc-input" type="number" id="qa" value="1" placeholder="a">
+        </div>
+        <div class="calc-input-group">
+          <label class="calc-label" for="qb">Coeficiente b</label>
+          <input class="calc-input" type="number" id="qb" value="-3" placeholder="b">
+        </div>
+        <div class="calc-input-group">
+          <label class="calc-label" for="qc">Coeficiente c</label>
+          <input class="calc-input" type="number" id="qc" value="2" placeholder="c">
+        </div>
+        <button class="calc-btn" onclick="calcQuadratic()">Calcular raízes</button>
+        <div class="calc-result" id="quadraticResult">Resultado aparece aqui</div>
+      </div>
+    </div>
+
+    <!-- Calculadora básica / expressões -->
+    <div class="calc-card">
+      <div class="calc-tabs" role="tablist">
+        <button class="calc-tab active" role="tab">Expressões</button>
+      </div>
+      <div class="calc-body">
+        <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">Digite uma expressão matemática</p>
+        <div class="calc-input-group">
+          <label class="calc-label" for="exprInput">Expressão</label>
+          <input class="calc-input" type="text" id="exprInput" value="(2^10 + 3*5) / 7" placeholder="ex: 2^8 + sqrt(16)">
+        </div>
+        <button class="calc-btn" onclick="calcExpr()">Calcular</button>
+        <div class="calc-result" id="exprResult">Resultado aparece aqui</div>
+      </div>
+    </div>
+
+    <!-- Geometria -->
+    <div class="calc-card">
+      <div class="calc-tabs" role="tablist" id="geoTabs">
+        <button class="calc-tab active" role="tab" onclick="switchGeo('circle',this)">Círculo</button>
+        <button class="calc-tab" role="tab" onclick="switchGeo('triangle',this)">Triângulo</button>
+        <button class="calc-tab" role="tab" onclick="switchGeo('rect',this)">Retângulo</button>
+      </div>
+      <div class="calc-body" id="geoBody"></div>
+    </div>
+
+    <!-- Estatística -->
+    <div class="calc-card">
+      <div class="calc-tabs" role="tablist">
+        <button class="calc-tab active" role="tab">Estatística</button>
+      </div>
+      <div class="calc-body">
+        <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">Insira números separados por vírgula</p>
+        <div class="calc-input-group">
+          <label class="calc-label" for="statsInput">Conjunto de dados</label>
+          <input class="calc-input" type="text" id="statsInput" value="4, 7, 13, 2, 1, 7, 9, 3" placeholder="ex: 1, 2, 3, 4, 5">
+        </div>
+        <button class="calc-btn" onclick="calcStats()">Calcular</button>
+        <div class="calc-result" id="statsResult" style="flex-direction:column;align-items:flex-start;gap:4px;line-height:1.8;">Resultado aparece aqui</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FÓRMULAS -->
+<section id="formulas">
+  <div class="section-label">Referência rápida</div>
+  <h2 class="section-title">Fórmulas Essenciais</h2>
+  <p class="section-sub">As fórmulas mais importantes organizadas por categoria.</p>
+  <div class="formulas-grid" id="formulasGrid"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-label">Teste seus conhecimentos</div>
+  <h2 class="section-title">Quiz de Matemática</h2>
+  <p class="section-sub">10 questões para desafiar sua mente matemática.</p>
+  <div class="quiz-card" id="quizCard"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HISTÓRIA -->
+<section id="historia">
+  <div class="section-label">Através dos séculos</div>
+  <h2 class="section-title">História da Matemática</h2>
+  <p class="section-sub">Uma linha do tempo dos marcos mais importantes da matemática humana.</p>
+  <div class="timeline" id="timeline"></div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">∑ <span>Math</span>Verse</div>
+    <div class="footer-links">
+      <a href="#topics">Tópicos</a>
+      <a href="#calculadora">Calculadora</a>
+      <a href="#formulas">Fórmulas</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#historia">História</a>
+    </div>
+    <div class="footer-copy">A linguagem do universo</div>
+  </div>
+</footer>
+
+<script>
+// ── THEME TOGGLE ─────────────────────────────────────────────────────
+const themeToggle = document.getElementById('themeToggle');
+let darkMode = true;
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  themeToggle.textContent = darkMode ? '☀️' : '🌙';
+  try { localStorage.setItem('mv-theme', darkMode ? 'dark' : 'light'); } catch(e) {}
+}
+try {
+  const saved = localStorage.getItem('mv-theme');
+  if (saved) darkMode = saved === 'dark';
+} catch(e) {}
+applyTheme();
+themeToggle.addEventListener('click', () => { darkMode = !darkMode; applyTheme(); });
+
+// ── HERO CANVAS ───────────────────────────────────────────────────────
+(function heroCanvas() {
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  const symbols = ['∑', '∫', '∂', 'π', '∞', '√', 'Δ', '∇', 'α', 'β', 'γ', 'θ', 'λ', 'μ', 'σ', 'φ', 'ω', '∈', '∀', '∃', '⊕', '≠', '≡', '≈', '±'];
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function createParticle() {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      sym: symbols[Math.floor(Math.random() * symbols.length)],
+      size: 10 + Math.random() * 18,
+      opacity: 0.04 + Math.random() * 0.14,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.1 - Math.random() * 0.2,
+      hue: Math.random() > 0.5 ? '79,142,247' : '124,58,237',
+    };
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({ length: 55 }, createParticle);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      ctx.font = `${p.size}px 'JetBrains Mono', monospace`;
+      ctx.fillStyle = `rgba(${p.hue},${p.opacity})`;
+      ctx.fillText(p.sym, p.x, p.y);
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y < -30) { p.y = H + 20; p.x = Math.random() * W; }
+      if (p.x < -30 || p.x > W + 30) { p.x = Math.random() * W; p.y = H + 20; }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init();
+  draw();
+})();
+
+// ── TOPICS DATA ───────────────────────────────────────────────────────
+const topics = [
+  {
+    icon: '🔢', name: 'Aritmética', tag: 'Fundamental',
+    accent: '#4f8ef7',
+    desc: 'Base de toda a matemática: operações com números, divisibilidade, frações e potências.',
+    content: {
+      intro: 'A aritmética é o ramo mais antigo e fundamental da matemática. Lida com números e as operações básicas que podem ser realizadas com eles.',
+      sections: [
+        { title: 'Operações Fundamentais', text: 'As quatro operações básicas: adição (+), subtração (-), multiplicação (×) e divisão (÷). A ordem das operações (PEMDAS/BODMAS) determina como calcular expressões complexas.' },
+        { title: 'Divisibilidade', text: 'Um número é divisível por outro se o resto da divisão é zero. Critérios especiais: divisível por 2 se par, por 3 se a soma dos dígitos é divisível por 3, por 5 se termina em 0 ou 5.' },
+        { title: 'Fórmulas Essenciais', formulas: [
+          'MDC(a,b) = MDC(b, a mod b)  ← Algoritmo de Euclides',
+          'MMC(a,b) = (a × b) / MDC(a,b)',
+          'Potência: aⁿ × aᵐ = aⁿ⁺ᵐ',
+          'Raiz: ⁿ√a = a^(1/n)',
+        ]},
+        { title: 'Exemplos', examples: [
+          'MDC(48, 18) = MDC(18, 12) = MDC(12, 6) = 6',
+          'MMC(4, 6) = (4×6)/MDC(4,6) = 24/2 = 12',
+          '2³ × 2⁴ = 2⁷ = 128',
+          '√144 = 12  (pois 12² = 144)',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '📐', name: 'Álgebra', tag: 'Essencial',
+    accent: '#7c3aed',
+    desc: 'Equações, inequações, sistemas lineares, polinômios e funções.',
+    content: {
+      intro: 'A álgebra usa letras e símbolos para representar números e relações, permitindo resolver problemas gerais e encontrar valores desconhecidos.',
+      sections: [
+        { title: 'Equações do 1° Grau', text: 'Da forma ax + b = 0. A solução é x = -b/a. Representam relações lineares entre variáveis.' },
+        { title: 'Equações do 2° Grau', text: 'Da forma ax² + bx + c = 0. Resolvidas pela fórmula de Bhaskara.' },
+        { title: 'Fórmulas Essenciais', formulas: [
+          'Bhaskara: x = (-b ± √(b²-4ac)) / 2a',
+          'Discriminante: Δ = b² - 4ac',
+          'Δ > 0 → 2 raízes reais distintas',
+          'Δ = 0 → 1 raiz real (dupla)',
+          'Δ < 0 → raízes complexas',
+          'Produtos notáveis: (a+b)² = a²+2ab+b²',
+          '(a-b)² = a²-2ab+b²',
+          '(a+b)(a-b) = a²-b²',
+        ]},
+        { title: 'Exemplos', examples: [
+          'x² - 5x + 6 = 0 → Δ=25-24=1 → x=(5±1)/2 → x₁=3, x₂=2',
+          '2x + 6 = 0 → x = -3',
+          '(x+3)² = x²+6x+9',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '📏', name: 'Geometria', tag: 'Visual',
+    accent: '#06d6a0',
+    desc: 'Formas planas, sólidos, ângulos, áreas, volumes e o Teorema de Pitágoras.',
+    content: {
+      intro: 'A geometria estuda formas, tamanhos, posições e propriedades do espaço. É visual e aplicada em arquitetura, design e engenharia.',
+      sections: [
+        { title: 'Figuras Planas', text: 'Estudo de polígonos, círculos e suas propriedades. Cada figura tem fórmulas específicas para área e perímetro.' },
+        { title: 'Fórmulas de Área', formulas: [
+          'Círculo: A = πr²',
+          'Triângulo: A = (base × altura) / 2',
+          'Retângulo: A = comprimento × largura',
+          'Trapézio: A = ((B+b) × h) / 2',
+          'Losango: A = (d₁ × d₂) / 2',
+        ]},
+        { title: 'Pitágoras e Trigonometria', formulas: [
+          'Pitágoras: a² = b² + c²  (a=hipotenusa)',
+          'sen(θ) = oposto/hipotenusa',
+          'cos(θ) = adjacente/hipotenusa',
+          'tg(θ) = oposto/adjacente = sen/cos',
+          'sen²(θ) + cos²(θ) = 1',
+        ]},
+        { title: 'Volumes de Sólidos', formulas: [
+          'Cubo: V = a³',
+          'Paralelepípedo: V = c × l × h',
+          'Esfera: V = (4/3)πr³',
+          'Cilindro: V = πr²h',
+          'Cone: V = (1/3)πr²h',
+          'Pirâmide: V = (1/3) × Abase × h',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '📈', name: 'Funções', tag: 'Fundamental',
+    accent: '#f59e0b',
+    desc: 'Funções lineares, quadráticas, exponenciais, logarítmicas e trigonométricas.',
+    content: {
+      intro: 'Uma função é uma regra que associa cada elemento de um conjunto a exatamente um elemento de outro conjunto. São fundamentais para modelar fenômenos reais.',
+      sections: [
+        { title: 'Tipos de Funções', text: 'Funções podem ser lineares (reta), quadráticas (parábola), exponenciais (crescimento/decaimento) ou trigonométricas (oscilações).' },
+        { title: 'Fórmulas', formulas: [
+          'Linear: f(x) = ax + b  (reta)',
+          'Quadrática: f(x) = ax² + bx + c  (parábola)',
+          'Exponencial: f(x) = a · bˣ',
+          'Logarítmica: f(x) = log_b(x)',
+          'Seno: f(x) = A·sen(Bx + C) + D',
+          'Vértice da parábola: x_v = -b/(2a)',
+        ]},
+        { title: 'Exemplos', examples: [
+          'f(x)=2x+1: para x=3, f(3)=7 (reta)',
+          'f(x)=2^x: f(10)=1024 (crescimento exponencial)',
+          'log₂(8) = 3  (pois 2³=8)',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '∫', name: 'Cálculo', tag: 'Avançado',
+    accent: '#ec4899',
+    desc: 'Limites, derivadas, integrais e o cálculo diferencial e integral.',
+    content: {
+      intro: 'O cálculo é o estudo da mudança contínua. Inventado por Newton e Leibniz, é a base da física, engenharia, economia e ciência moderna.',
+      sections: [
+        { title: 'Limites', text: 'O limite descreve o comportamento de uma função à medida que o argumento se aproxima de um valor. É a base formal do cálculo.' },
+        { title: 'Derivadas', text: 'A derivada mede a taxa de variação instantânea de uma função. Geometricamente, é a inclinação da tangente à curva num ponto.' },
+        { title: 'Regras de Derivação', formulas: [
+          'd/dx(xⁿ) = n·xⁿ⁻¹',
+          'd/dx(eˣ) = eˣ',
+          'd/dx(ln x) = 1/x',
+          'd/dx(sen x) = cos x',
+          'd/dx(cos x) = -sen x',
+          'Regra do produto: (fg)\' = f\'g + fg\'',
+          'Regra da cadeia: (f∘g)\' = (f\'∘g)·g\'',
+        ]},
+        { title: 'Integrais', formulas: [
+          '∫xⁿ dx = xⁿ⁺¹/(n+1) + C',
+          '∫eˣ dx = eˣ + C',
+          '∫(1/x) dx = ln|x| + C',
+          '∫sen(x) dx = -cos(x) + C',
+          'TFC: ∫_a^b f(x)dx = F(b) - F(a)',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '📊', name: 'Estatística', tag: 'Aplicada',
+    accent: '#14b8a6',
+    desc: 'Média, mediana, moda, desvio padrão, probabilidade e distribuições.',
+    content: {
+      intro: 'A estatística coleta, organiza, analisa e interpreta dados. É indispensável em pesquisas, medicina, economia e ciência de dados.',
+      sections: [
+        { title: 'Medidas de Tendência Central', formulas: [
+          'Média: x̄ = (Σxᵢ) / n',
+          'Mediana: valor central ao ordenar os dados',
+          'Moda: valor mais frequente',
+        ]},
+        { title: 'Dispersão', formulas: [
+          'Variância: σ² = Σ(xᵢ - x̄)² / n',
+          'Desvio padrão: σ = √(variância)',
+          'Amplitude: máximo - mínimo',
+        ]},
+        { title: 'Probabilidade', formulas: [
+          'P(A) = casos favoráveis / casos totais',
+          'P(A∪B) = P(A) + P(B) - P(A∩B)',
+          'P(A|B) = P(A∩B) / P(B)',
+          'P(A∩B) = P(A)·P(B)  (se independentes)',
+          'Distribuição Normal: f(x) = e^(-x²/2) / √(2π)',
+        ]},
+        { title: 'Combinatória', formulas: [
+          'Permutação: Pₙ = n!',
+          'Combinação: C(n,k) = n! / (k!(n-k)!)',
+          'Arranjo: A(n,k) = n! / (n-k)!',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '🔵', name: 'Trigonometria', tag: 'Essencial',
+    accent: '#8b5cf6',
+    desc: 'Seno, cosseno, tangente, lei dos senos, lei dos cossenos e identidades.',
+    content: {
+      intro: 'A trigonometria estuda as relações entre os ângulos e os lados de triângulos. É aplicada em física, engenharia, música e astronomia.',
+      sections: [
+        { title: 'Razões Trigonométricas', formulas: [
+          'sen(θ) = cateto oposto / hipotenusa',
+          'cos(θ) = cateto adjacente / hipotenusa',
+          'tg(θ) = sen(θ) / cos(θ)',
+          'sec(θ) = 1/cos(θ)',
+          'cossec(θ) = 1/sen(θ)',
+          'cotg(θ) = 1/tg(θ)',
+        ]},
+        { title: 'Identidades Fundamentais', formulas: [
+          'sen²(θ) + cos²(θ) = 1',
+          'tg²(θ) + 1 = sec²(θ)',
+          'sen(2θ) = 2·sen(θ)·cos(θ)',
+          'cos(2θ) = cos²(θ) - sen²(θ)',
+          'sen(A±B) = sen(A)cos(B) ± cos(A)sen(B)',
+        ]},
+        { title: 'Leis dos Triângulos', formulas: [
+          'Lei dos Senos: a/sen(A) = b/sen(B) = c/sen(C)',
+          'Lei dos Cossenos: a² = b²+c²-2bc·cos(A)',
+        ]},
+      ]
+    }
+  },
+  {
+    icon: '🧮', name: 'Álgebra Linear', tag: 'Avançado',
+    accent: '#f97316',
+    desc: 'Matrizes, determinantes, vetores, espaços vetoriais e transformações lineares.',
+    content: {
+      intro: 'A álgebra linear estuda vetores, matrizes e transformações lineares. É fundamental para computação gráfica, machine learning e física quântica.',
+      sections: [
+        { title: 'Matrizes', text: 'Uma matriz é uma tabela retangular de números. Pode representar sistemas de equações, transformações e dados multidimensionais.' },
+        { title: 'Operações com Matrizes', formulas: [
+          'Soma: (A+B)ᵢⱼ = Aᵢⱼ + Bᵢⱼ',
+          'Produto: (AB)ᵢⱼ = Σₖ AᵢₖBₖⱼ',
+          'Transposta: (Aᵀ)ᵢⱼ = Aⱼᵢ',
+          'Det 2×2: |A| = ad - bc',
+          'Inversa: A⁻¹ = (1/det A) · adj(A)',
+        ]},
+        { title: 'Vetores', formulas: [
+          'Módulo: |v| = √(x²+y²+z²)',
+          'Produto escalar: u·v = |u||v|cos(θ)',
+          'Produto vetorial: |u×v| = |u||v|sen(θ)',
+          'Projeção: proj_v(u) = (u·v/|v|²)·v',
+        ]},
+      ]
+    }
+  },
+];
+
+// ── RENDER TOPICS ─────────────────────────────────────────────────────
+const topicGrid = document.getElementById('topicGrid');
+const topicDetail = document.getElementById('topicDetail');
+let openIdx = null;
+
+topics.forEach((t, i) => {
+  const card = document.createElement('div');
+  card.className = 'topic-card';
+  card.style.setProperty('--card-accent', t.accent);
+  card.setAttribute('role', 'listitem');
+  card.setAttribute('tabindex', '0');
+  card.setAttribute('aria-label', `Ver detalhes: ${t.name}`);
+  card.innerHTML = `
+    <span class="topic-icon" aria-hidden="true">${t.icon}</span>
+    <div class="topic-name">${t.name}</div>
+    <div class="topic-desc">${t.desc}</div>
+    <span class="topic-tag">${t.tag}</span>
+  `;
+  const toggle = () => {
+    if (openIdx === i) {
+      openIdx = null;
+      topicDetail.innerHTML = '';
+    } else {
+      openIdx = i;
+      renderDetail(t, i);
+      setTimeout(() => topicDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    }
+  };
+  card.addEventListener('click', toggle);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }});
+  topicGrid.appendChild(card);
+});
+
+function renderDetail(t, i) {
+  let html = `<div class="detail-panel">
+    <div class="detail-header">
+      <span class="detail-icon" aria-hidden="true">${t.icon}</span>
+      <div class="detail-title">${t.name}</div>
+      <button class="detail-close" onclick="closeDetail()" aria-label="Fechar detalhes">✕</button>
+    </div>
+    <div class="detail-body">
+      <p>${t.content.intro}</p>`;
+  for (const s of t.content.sections) {
+    html += `<h4>${s.title}</h4>`;
+    if (s.text) html += `<p>${s.text}</p>`;
+    if (s.formulas) {
+      html += '<div class="formula-box">' + s.formulas.join('<br>') + '</div>';
+    }
+    if (s.examples) {
+      html += '<ul class="example-list">' + s.examples.map(e => `<li>${e}</li>`).join('') + '</ul>';
+    }
+  }
+  html += `</div></div>`;
+  topicDetail.innerHTML = html;
+}
+function closeDetail() { openIdx = null; topicDetail.innerHTML = ''; }
+
+// ── CALCULADORAS ──────────────────────────────────────────────────────
+function calcQuadratic() {
+  const a = parseFloat(document.getElementById('qa').value);
+  const b = parseFloat(document.getElementById('qb').value);
+  const c = parseFloat(document.getElementById('qc').value);
+  const el = document.getElementById('quadraticResult');
+  el.className = 'calc-result';
+  if (isNaN(a) || isNaN(b) || isNaN(c)) { el.classList.add('calc-error'); el.textContent = 'Digite valores numéricos válidos.'; return; }
+  if (a === 0) { el.textContent = `Equação linear: x = ${(-c/b).toFixed(4)}`; return; }
+  const delta = b*b - 4*a*c;
+  const deltaStr = `Δ = ${delta.toFixed(4)}`;
+  if (delta > 0) {
+    const x1 = (-b + Math.sqrt(delta)) / (2*a);
+    const x2 = (-b - Math.sqrt(delta)) / (2*a);
+    el.textContent = `${deltaStr} > 0\nx₁ = ${x1.toFixed(6)}\nx₂ = ${x2.toFixed(6)}`;
+  } else if (delta === 0) {
+    const x = -b / (2*a);
+    el.textContent = `${deltaStr} = 0\nRaiz dupla: x = ${x.toFixed(6)}`;
+  } else {
+    const real = -b / (2*a);
+    const imag = Math.sqrt(-delta) / (2*a);
+    el.textContent = `${deltaStr} < 0\nx₁ = ${real.toFixed(4)} + ${imag.toFixed(4)}i\nx₂ = ${real.toFixed(4)} - ${imag.toFixed(4)}i`;
+  }
+  el.style.whiteSpace = 'pre';
+}
+calcQuadratic();
+
+function calcExpr() {
+  const raw = document.getElementById('exprInput').value.trim();
+  const el = document.getElementById('exprResult');
+  el.className = 'calc-result';
+  try {
+    // Safe math evaluator
+    const safe = raw
+      .replace(/\^/g, '**')
+      .replace(/sqrt\(/g, 'Math.sqrt(')
+      .replace(/abs\(/g, 'Math.abs(')
+      .replace(/floor\(/g, 'Math.floor(')
+      .replace(/ceil\(/g, 'Math.ceil(')
+      .replace(/round\(/g, 'Math.round(')
+      .replace(/log\(/g, 'Math.log10(')
+      .replace(/ln\(/g, 'Math.log(')
+      .replace(/sin\(/g, 'Math.sin(')
+      .replace(/cos\(/g, 'Math.cos(')
+      .replace(/tan\(/g, 'Math.tan(')
+      .replace(/PI/g, 'Math.PI')
+      .replace(/E(?!\w)/g, 'Math.E');
+    if (/[^0-9\+\-\*\/\(\)\.\sMath\^sqrtabslogfloorceillroundinsinocPIE\%,]/i.test(safe.replace(/Math\.\w+/g, ''))) throw new Error('Expressão inválida');
+    const fn = new Function('"use strict"; return (' + safe + ')');
+    const result = fn();
+    if (!isFinite(result)) throw new Error('Resultado indefinido');
+    el.textContent = `= ${result}`;
+  } catch(e) {
+    el.classList.add('calc-error');
+    el.textContent = 'Expressão inválida. Use: +, -, *, /, ^, sqrt(), sin(), cos(), PI';
+  }
+}
+calcExpr();
+
+// GEO CALCULATOR
+const geoForms = {
+  circle: `
+    <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">A = πr² &nbsp; P = 2πr</p>
+    <div class="calc-input-group"><label class="calc-label" for="gR">Raio (r)</label><input class="calc-input" type="number" id="gR" value="5" min="0"></div>
+    <button class="calc-btn" onclick="calcGeo('circle')">Calcular</button>
+    <div class="calc-result" id="geoResult" style="flex-direction:column;align-items:flex-start;gap:4px;"></div>`,
+  triangle: `
+    <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">A = (b×h)/2</p>
+    <div class="calc-input-group"><label class="calc-label" for="gB">Base (b)</label><input class="calc-input" type="number" id="gB" value="6" min="0"></div>
+    <div class="calc-input-group"><label class="calc-label" for="gH">Altura (h)</label><input class="calc-input" type="number" id="gH" value="4" min="0"></div>
+    <button class="calc-btn" onclick="calcGeo('triangle')">Calcular</button>
+    <div class="calc-result" id="geoResult" style="flex-direction:column;align-items:flex-start;gap:4px;"></div>`,
+  rect: `
+    <p style="font-size:0.82rem;color:var(--fg2);margin-bottom:12px;">A = c×l &nbsp; P = 2(c+l)</p>
+    <div class="calc-input-group"><label class="calc-label" for="gC">Comprimento</label><input class="calc-input" type="number" id="gC" value="8" min="0"></div>
+    <div class="calc-input-group"><label class="calc-label" for="gL">Largura</label><input class="calc-input" type="number" id="gL" value="5" min="0"></div>
+    <button class="calc-btn" onclick="calcGeo('rect')">Calcular</button>
+    <div class="calc-result" id="geoResult" style="flex-direction:column;align-items:flex-start;gap:4px;"></div>`,
+};
+function switchGeo(type, btn) {
+  document.querySelectorAll('#geoTabs .calc-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('geoBody').innerHTML = geoForms[type];
+  calcGeo(type);
+}
+function calcGeo(type) {
+  const el = document.getElementById('geoResult');
+  if (!el) return;
+  el.className = 'calc-result'; el.style.flexDirection = 'column'; el.style.alignItems = 'flex-start'; el.style.gap = '4px';
+  const pi = Math.PI;
+  if (type === 'circle') {
+    const r = parseFloat(document.getElementById('gR')?.value);
+    if (isNaN(r) || r < 0) { el.classList.add('calc-error'); el.textContent = 'Raio inválido'; return; }
+    el.innerHTML = `Área: ${(pi*r*r).toFixed(4)} u²<br>Perímetro: ${(2*pi*r).toFixed(4)} u<br>Diâmetro: ${(2*r).toFixed(4)} u`;
+  } else if (type === 'triangle') {
+    const b = parseFloat(document.getElementById('gB')?.value);
+    const h = parseFloat(document.getElementById('gH')?.value);
+    if (isNaN(b)||isNaN(h)||b<0||h<0) { el.classList.add('calc-error'); el.textContent = 'Valores inválidos'; return; }
+    el.innerHTML = `Área: ${(b*h/2).toFixed(4)} u²`;
+  } else if (type === 'rect') {
+    const c = parseFloat(document.getElementById('gC')?.value);
+    const l = parseFloat(document.getElementById('gL')?.value);
+    if (isNaN(c)||isNaN(l)||c<0||l<0) { el.classList.add('calc-error'); el.textContent = 'Valores inválidos'; return; }
+    el.innerHTML = `Área: ${(c*l).toFixed(4)} u²<br>Perímetro: ${(2*(c+l)).toFixed(4)} u<br>Diagonal: ${Math.sqrt(c*c+l*l).toFixed(4)} u`;
+  }
+}
+document.getElementById('geoBody').innerHTML = geoForms.circle;
+calcGeo('circle');
+
+function calcStats() {
+  const raw = document.getElementById('statsInput').value;
+  const el = document.getElementById('statsResult');
+  el.className = 'calc-result'; el.style.flexDirection = 'column'; el.style.alignItems = 'flex-start'; el.style.gap = '4px';
+  const nums = raw.split(/[,;\s]+/).map(Number).filter(n => !isNaN(n));
+  if (nums.length < 1) { el.classList.add('calc-error'); el.textContent = 'Insira pelo menos um número.'; return; }
+  const n = nums.length;
+  const sorted = [...nums].sort((a,b) => a-b);
+  const mean = nums.reduce((a,b) => a+b, 0) / n;
+  const med = n%2 ? sorted[Math.floor(n/2)] : (sorted[n/2-1]+sorted[n/2])/2;
+  const freq = {}; nums.forEach(x => freq[x] = (freq[x]||0)+1);
+  const maxF = Math.max(...Object.values(freq));
+  const mode = Object.entries(freq).filter(([,v])=>v===maxF).map(([k])=>k).join(', ');
+  const variance = nums.reduce((s,x) => s+(x-mean)**2, 0)/n;
+  const std = Math.sqrt(variance);
+  const q1 = sorted[Math.floor(n/4)];
+  const q3 = sorted[Math.floor(3*n/4)];
+  el.innerHTML = [
+    `n = ${n}`,
+    `Mínimo = ${sorted[0]}`,
+    `Máximo = ${sorted[n-1]}`,
+    `Amplitude = ${sorted[n-1]-sorted[0]}`,
+    `Média = ${mean.toFixed(4)}`,
+    `Mediana = ${med}`,
+    `Moda = ${mode} (freq: ${maxF})`,
+    `Desvio Padrão = ${std.toFixed(4)}`,
+    `Variância = ${variance.toFixed(4)}`,
+    `Q1 = ${q1} &nbsp; Q3 = ${q3}`,
+  ].map(l => `<span>${l}</span>`).join('');
+}
+calcStats();
+
+// ── FÓRMULAS ──────────────────────────────────────────────────────────
+const formulas = [
+  { cat: 'Álgebra', name: 'Bhaskara', eq: 'x = (-b ± √(b²-4ac)) / 2a' },
+  { cat: 'Geometria', name: 'Área do Círculo', eq: 'A = π · r²' },
+  { cat: 'Geometria', name: 'Pitágoras', eq: 'a² = b² + c²' },
+  { cat: 'Estatística', name: 'Média Aritmética', eq: 'x̄ = (Σxᵢ) / n' },
+  { cat: 'Estatística', name: 'Desvio Padrão', eq: 'σ = √[ Σ(xᵢ-x̄)² / n ]' },
+  { cat: 'Cálculo', name: 'Regra da Potência', eq: "d/dx(xⁿ) = n·xⁿ⁻¹" },
+  { cat: 'Cálculo', name: 'Integral da Potência', eq: '∫xⁿ dx = xⁿ⁺¹/(n+1) + C' },
+  { cat: 'Trigonometria', name: 'Identidade Fundamental', eq: 'sen²(θ) + cos²(θ) = 1' },
+  { cat: 'Trigonometria', name: 'Lei dos Senos', eq: 'a/sen A = b/sen B = c/sen C' },
+  { cat: 'Álgebra Linear', name: 'Determinante 2×2', eq: 'det|A| = ad - bc' },
+  { cat: 'Combinatória', name: 'Combinações', eq: 'C(n,k) = n! / (k!(n-k)!)' },
+  { cat: 'Probabilidade', name: 'Probabilidade Condicional', eq: 'P(A|B) = P(A∩B) / P(B)' },
+  { cat: 'Álgebra', name: 'Produto Notável', eq: '(a+b)² = a² + 2ab + b²' },
+  { cat: 'Geometria', name: 'Volume da Esfera', eq: 'V = (4/3) · π · r³' },
+  { cat: 'Cálculo', name: 'Fórmula de Euler', eq: 'eⁱˣ = cos(x) + i·sen(x)' },
+  { cat: 'Número', name: 'Identidade de Euler', eq: 'e^(iπ) + 1 = 0' },
+];
+const formulasGrid = document.getElementById('formulasGrid');
+formulas.forEach(f => {
+  const el = document.createElement('div');
+  el.className = 'formula-card';
+  el.innerHTML = `<div class="formula-cat">${f.cat}</div><div class="formula-name">${f.name}</div><div class="formula-eq">${f.eq}</div>`;
+  formulasGrid.appendChild(el);
+});
+
+// ── QUIZ ──────────────────────────────────────────────────────────────
+const questions = [
+  { q: 'Qual é a fórmula da área de um círculo de raio r?', hint: 'Envolve π e o raio ao quadrado.', opts: ['A = 2πr', 'A = πr²', 'A = πd', 'A = r²'], ans: 1, exp: 'A área de um círculo é A = πr², onde r é o raio.' },
+  { q: 'Se x² - 5x + 6 = 0, quais são as raízes?', hint: 'Use Bhaskara ou fatoração.', opts: ['x=1 e x=6', 'x=2 e x=3', 'x=-2 e x=-3', 'x=1 e x=5'], ans: 1, exp: 'Fatorando: (x-2)(x-3)=0, logo x=2 e x=3.' },
+  { q: 'Qual é a derivada de f(x) = x³?', hint: 'Use a regra da potência: d/dx(xⁿ) = nxⁿ⁻¹.', opts: ["f'(x) = x²", "f'(x) = 3x²", "f'(x) = 3x³", "f'(x) = x⁴/4"], ans: 1, exp: "Pela regra da potência: d/dx(x³) = 3x²." },
+  { q: 'Num triângulo retângulo com catetos 3 e 4, qual é a hipotenusa?', hint: 'Use o Teorema de Pitágoras: a² = b² + c².', opts: ['6', '7', '5', '√7'], ans: 2, exp: 'a² = 3²+4² = 9+16 = 25, logo a = 5.' },
+  { q: 'Qual é a probabilidade de tirar cara em uma moeda não viciada?', hint: 'Casos favoráveis sobre casos totais.', opts: ['1/4', '1/3', '2/3', '1/2'], ans: 3, exp: 'P = 1/2, pois há 1 caso favorável (cara) e 2 possíveis (cara ou coroa).' },
+  { q: 'O que significa Δ < 0 na equação do 2° grau?', hint: 'Δ = b² - 4ac é o discriminante.', opts: ['2 raízes reais distintas', 'Raiz dupla real', 'Sem raízes reais', 'Infinitas raízes'], ans: 2, exp: 'Quando Δ < 0, não há raízes reais — as raízes são complexas (imaginárias).' },
+  { q: 'Qual é o valor de log₂(32)?', hint: '2 elevado a qual potência dá 32?', opts: ['4', '5', '6', '16'], ans: 1, exp: 'log₂(32) = 5, pois 2⁵ = 32.' },
+  { q: 'Qual é a soma dos ângulos internos de um triângulo?', hint: 'Propriedade fundamental dos triângulos.', opts: ['90°', '180°', '270°', '360°'], ans: 1, exp: 'A soma dos ângulos internos de qualquer triângulo é sempre 180°.' },
+  { q: 'Se sen(θ) = 0,5, qual é θ (em graus, entre 0° e 90°)?', hint: 'Pense nos ângulos notáveis: 30°, 45°, 60°.', opts: ['30°', '45°', '60°', '90°'], ans: 0, exp: 'sen(30°) = 0,5. É um dos ângulos notáveis da trigonometria.' },
+  { q: 'Qual é o resultado de C(5,2) (combinação de 5 elementos 2 a 2)?', hint: 'C(n,k) = n! / (k!(n-k)!)', opts: ['10', '20', '5', '15'], ans: 0, exp: 'C(5,2) = 5!/(2!·3!) = 120/(2·6) = 10.' },
+];
+
+let qIdx = 0, score = 0, answered = false;
+const qCard = document.getElementById('quizCard');
+
+function renderQuiz() {
+  if (qIdx >= questions.length) {
+    const pct = Math.round(score/questions.length*100);
+    let msg = pct >= 90 ? '🏆 Excelente! Você é um matemático nato!' : pct >= 70 ? '🎉 Muito bem! Conhecimento sólido!' : pct >= 50 ? '👍 Bom! Continue estudando.' : '📚 Continue praticando, você vai melhorar!';
+    qCard.innerHTML = `<div class="quiz-score">
+      <div class="quiz-score-num">${score}/${questions.length}</div>
+      <div class="quiz-score-label">${pct}% de acertos</div>
+      <div class="quiz-score-msg">${msg}</div>
+      <button class="quiz-next" onclick="restartQuiz()" style="max-width:260px;margin:0 auto;">Reiniciar Quiz</button>
+    </div>`;
+    return;
+  }
+  const q = questions[qIdx];
+  const letters = ['A','B','C','D'];
+  answered = false;
+  qCard.innerHTML = `
+    <div class="quiz-counter">Questão ${qIdx+1} de ${questions.length} &nbsp; Acertos: ${score}</div>
+    <div class="quiz-progress"><div class="quiz-progress-fill" style="width:${qIdx/questions.length*100}%"></div></div>
+    <div class="quiz-question">${q.q}</div>
+    <div class="quiz-hint">${q.hint}</div>
+    <div class="quiz-options" id="quizOpts">
+      ${q.opts.map((o,i) => `<button class="quiz-option" onclick="answerQuiz(${i})" id="qo${i}">
+        <span class="quiz-opt-letter">${letters[i]}</span>${o}
+      </button>`).join('')}
+    </div>
+    <div id="quizFeedback"></div>
+  `;
+}
+
+function answerQuiz(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qIdx];
+  const isCorrect = idx === q.ans;
+  if (isCorrect) score++;
+  document.querySelectorAll('.quiz-option').forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.ans) btn.classList.add('correct');
+    if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+  const fb = document.getElementById('quizFeedback');
+  fb.innerHTML = `<div class="quiz-feedback ${isCorrect?'correct':'wrong'}">
+    ${isCorrect ? '✓ Correto!' : '✗ Incorreto.'} ${q.exp}
+  </div>
+  <button class="quiz-next" onclick="nextQuestion()">${qIdx+1 < questions.length ? 'Próxima questão →' : 'Ver resultado'}</button>`;
+}
+
+function nextQuestion() { qIdx++; renderQuiz(); }
+function restartQuiz() { qIdx = 0; score = 0; renderQuiz(); }
+renderQuiz();
+
+// ── TIMELINE ──────────────────────────────────────────────────────────
+const timelineData = [
+  { year: '~3000 a.C.', event: 'Matemática Egípcia', desc: 'Egípcios usam sistemas de numeração e geometria básica para construção e agricultura.' },
+  { year: '~570 a.C.', event: 'Pitágoras', desc: 'Escola pitagórica estuda propriedades dos números e prova o teorema que leva seu nome.' },
+  { year: '~300 a.C.', event: 'Euclides — Elementos', desc: 'Euclides organiza a geometria em 13 livros. A obra mais influente da história da matemática.' },
+  { year: '~250 a.C.', event: 'Arquimedes', desc: 'Calcula π com precisão incrível, encontra a área da parábola e antecipa o cálculo integral.' },
+  { year: '~830 d.C.', event: 'Al-Khwarizmi — Álgebra', desc: 'Matemático persa escreve o primeiro texto de álgebra. A palavra "algoritmo" vem de seu nome.' },
+  { year: '1202', event: 'Fibonacci', desc: 'Introduz os numerais indo-arábicos na Europa e descreve a sequência de Fibonacci no "Liber Abaci".' },
+  { year: '1637', event: 'Descartes — Geometria Analítica', desc: 'Une álgebra e geometria com o sistema de coordenadas cartesianas.' },
+  { year: '1687', event: 'Newton e Leibniz — Cálculo', desc: 'Independentemente desenvolvem o cálculo diferencial e integral, revolucionando a física.' },
+  { year: '1736', event: 'Euler — Topologia e Análise', desc: 'Euler resolve as Pontes de Königsberg, fundando a teoria dos grafos, e estabelece a identidade eⁱᵖ+1=0.' },
+  { year: '1830', event: 'Galois — Teoria dos Grupos', desc: 'Évariste Galois cria a teoria dos grupos aos 20 anos, fundamentando a álgebra moderna.' },
+  { year: '1854', event: 'Riemann — Geometria Não Euclidiana', desc: 'Bernhard Riemann desenvolve geometrias que mais tarde fundamentam a Relatividade Geral de Einstein.' },
+  { year: '1931', event: 'Gödel — Incompletude', desc: 'Os teoremas da incompletude de Gödel provam que todo sistema matemático tem verdades não demonstráveis.' },
+];
+
+const tl = document.getElementById('timeline');
+timelineData.forEach(item => {
+  const div = document.createElement('div');
+  div.className = 'timeline-item';
+  div.innerHTML = `<div class="timeline-year">${item.year}</div><div class="timeline-event">${item.event}</div><div class="timeline-desc">${item.desc}</div>`;
+  tl.appendChild(div);
+});
+</script>
+
+</body></html>
