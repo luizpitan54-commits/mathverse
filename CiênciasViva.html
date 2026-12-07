@@ -1,0 +1,1905 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- Design plan:
+  Layout: Multi-year tabbed portal with subject cards, detail panels, and interactive content
+  Color: Deep forest green bg, emerald accent, amber secondary, white text
+  Type: Space Grotesk (display), Inter (body), JetBrains Mono (data/formulas)
+  Aesthetic risk: Animated molecule/atom particles in hero + living color per year
+-->
+<title>CiênciasViva</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* ── Tokens ──────────────────────────────── */
+:root {
+  --bg:       #030f07;
+  --bg2:      #071a0d;
+  --bg3:      #0d2b17;
+  --fg:       #e6f4ea;
+  --fg2:      #7aad8a;
+  --accent:   #22c55e;
+  --accent2:  #f59e0b;
+  --accent3:  #38bdf8;
+  --accent4:  #a78bfa;
+  --danger:   #f87171;
+  --border:   rgba(34,197,94,0.15);
+  --card-bg:  rgba(7,26,13,0.9);
+  --glow:     rgba(34,197,94,0.2);
+  --font-d:   'Space Grotesk', system-ui, sans-serif;
+  --font-b:   'Inter', system-ui, sans-serif;
+  --font-m:   'JetBrains Mono', monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:      #f0faf3;
+    --bg2:     #e0f5e8;
+    --bg3:     #c8ecd5;
+    --fg:      #0a2314;
+    --fg2:     #2d6b42;
+    --accent:  #16a34a;
+    --accent2: #d97706;
+    --accent3: #0284c7;
+    --accent4: #7c3aed;
+    --danger:  #dc2626;
+    --border:  rgba(22,163,74,0.2);
+    --card-bg: rgba(240,250,243,0.95);
+    --glow:    rgba(22,163,74,0.15);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f0faf3; --bg2: #e0f5e8; --bg3: #c8ecd5;
+  --fg: #0a2314; --fg2: #2d6b42; --accent: #16a34a;
+  --accent2: #d97706; --accent3: #0284c7; --accent4: #7c3aed;
+  --danger: #dc2626; --border: rgba(22,163,74,0.2);
+  --card-bg: rgba(240,250,243,0.95); --glow: rgba(22,163,74,0.15);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-b);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  padding-left: max(16px, env(safe-area-inset-left,0px));
+  padding-right: max(16px, env(safe-area-inset-right,0px));
+  padding-block: 0;
+}
+
+/* ── LOADING SCREEN ──────────────────────── */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+#loading-screen.done { opacity: 0; visibility: hidden; pointer-events: none; }
+#loading-logo {
+  font-family: var(--font-d);
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.03em;
+  min-height: 1.2em;
+}
+#loading-logo .cursor {
+  display: inline-block;
+  width: 3px;
+  height: 1em;
+  background: var(--accent);
+  margin-left: 2px;
+  vertical-align: middle;
+  animation: blink 0.7s step-end infinite;
+}
+#loading-bar {
+  width: 200px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#loading-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px;
+  transition: width 0.05s linear;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── BACKGROUND ORBS ─────────────────────── */
+.bg-orbs {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.07;
+}
+.orb-1 { width: 600px; height: 600px; background: #22c55e; top: -200px; left: -200px; animation: orbFloat1 18s ease-in-out infinite; }
+.orb-2 { width: 500px; height: 500px; background: #38bdf8; bottom: 0; right: -150px; animation: orbFloat2 22s ease-in-out infinite; }
+.orb-3 { width: 400px; height: 400px; background: #a78bfa; top: 50%; left: 50%; transform: translate(-50%,-50%); animation: orbPulse 14s ease-in-out infinite; }
+.orb-4 { width: 350px; height: 350px; background: #f59e0b; bottom: 30%; left: 10%; animation: orbFloat1 26s ease-in-out infinite reverse; }
+@keyframes orbFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(60px,-40px) scale(1.1); } 66% { transform: translate(-40px,60px) scale(0.9); } }
+@keyframes orbFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-80px,-60px) scale(1.15); } }
+@keyframes orbPulse { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.07; } 50% { transform: translate(-50%,-50%) scale(1.3); opacity: 0.04; } }
+
+/* NAV */
+nav {
+  position: sticky;
+  top: env(safe-area-inset-top,0px);
+  z-index: 100;
+  background: rgba(3,15,7,0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 0 max(16px, env(safe-area-inset-left,0px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  gap: 12px;
+}
+.nav-logo {
+  font-family: var(--font-d);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.nav-logo span { color: var(--fg); }
+.nav-links { display: flex; gap: 2px; list-style: none; flex-wrap: wrap; }
+.nav-links a {
+  color: var(--fg2);
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  border-radius: 2px;
+}
+.nav-links a:hover { background: var(--border); color: var(--fg); }
+.nav-links a:hover::after { transform: scaleX(1); }
+.nav-links a.active { color: var(--accent); }
+.nav-links a.active::after { transform: scaleX(1); }
+.theme-toggle {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); transform: rotate(20deg); }
+
+/* HERO */
+.hero {
+  position: relative;
+  min-height: 85vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left,0px)));
+  padding: 80px max(16px, env(safe-area-inset-left,0px));
+}
+#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-content { position: relative; z-index: 2; max-width: 780px; margin: 0 auto; text-align: center; width: 100%; }
+.hero-eyebrow {
+  font-family: var(--font-m);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  animation: fadeSlideUp 0.8s 0.2s both;
+}
+.hero-title {
+  font-family: var(--font-d);
+  font-size: clamp(2.6rem, 6vw, 4.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  margin-bottom: 22px;
+  background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 50%, var(--accent2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: fadeSlideUp 0.8s 0.4s both;
+}
+.hero-sub { font-size: 1.1rem; color: var(--fg2); max-width: 520px; margin: 0 auto 32px; line-height: 1.7; animation: fadeSlideUp 0.8s 0.6s both; }
+.hero-badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; animation: fadeSlideUp 0.8s 0.8s both; }
+.hero-badge {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  color: var(--fg2);
+  font-family: var(--font-m);
+  transition: all 0.3s;
+}
+.hero-badge:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+.hero-cta {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeSlideUp 0.8s 1s both;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: var(--font-b);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.25s;
+  box-shadow: 0 0 24px var(--glow);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.25) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.btn-primary:hover::before { transform: translateX(100%); }
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 40px var(--glow); }
+.btn-secondary {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-family: var(--font-b);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s;
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+/* SECTION */
+section { max-width: 1300px; margin: 0 auto; padding: 72px 0; }
+.section-label { font-family: var(--font-m); font-size: 0.7rem; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+.section-title { font-family: var(--font-d); font-size: clamp(1.5rem,3vw,2.4rem); font-weight: 700; letter-spacing: -0.025em; text-wrap: balance; margin-bottom: 12px; color: var(--fg); }
+.section-sub { color: var(--fg2); font-size: 0.95rem; max-width: 520px; margin-bottom: 36px; line-height: 1.65; }
+
+/* ── REVEAL ANIMATIONS ───────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s cubic-bezier(0.4,0,0.2,1), transform 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* YEAR TABS */
+.year-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 36px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 6px;
+}
+.year-tab {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg2);
+  font-family: var(--font-d);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  text-align: center;
+  white-space: nowrap;
+}
+.year-tab.active {
+  background: var(--tab-color, var(--accent));
+  color: #fff;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.3), 0 0 20px var(--tab-glow, rgba(34,197,94,0.3));
+  transform: translateY(-1px);
+}
+.year-tab:hover:not(.active) { background: var(--border); color: var(--fg); transform: translateY(-1px); }
+
+/* ── TAB CONTENT TRANSITION ──────────────── */
+.tab-content-wrap {
+  position: relative;
+  overflow: hidden;
+}
+.tab-panel {
+  animation: slideInRight 0.35s cubic-bezier(0.4,0,0.2,1) both;
+}
+.tab-panel.slide-out {
+  animation: slideOutLeft 0.35s cubic-bezier(0.4,0,0.2,1) both;
+}
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOutLeft {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-40px); }
+}
+
+/* SUBJECT GRID */
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.subject-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px 20px;
+  cursor: pointer;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+/* shimmer effect */
+.subject-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.08) 50%, transparent 80%);
+  transform: translateX(-100%);
+  transition: transform 0s;
+  pointer-events: none;
+}
+.subject-card:hover::after {
+  transform: translateX(100%);
+  transition: transform 0.6s ease;
+}
+.subject-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 20%, var(--s-color, var(--accent)), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.subject-card:hover::before { opacity: 0.09; }
+.subject-card:hover {
+  border-color: var(--s-color, var(--accent));
+  box-shadow: 0 12px 36px rgba(0,0,0,0.35), 0 0 24px color-mix(in srgb, var(--s-color, var(--accent)) 25%, transparent);
+}
+.subject-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
+.subject-name { font-family: var(--font-d); font-size: 1rem; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+.subject-preview { font-size: 0.8rem; color: var(--fg2); line-height: 1.5; margin-bottom: 12px; }
+.subject-topics { display: flex; gap: 6px; flex-wrap: wrap; }
+.subject-topic-tag {
+  font-size: 0.65rem;
+  font-family: var(--font-m);
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.05);
+  color: var(--s-color, var(--accent));
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* DETAIL PANEL */
+.detail-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: panelOpen 0.4s cubic-bezier(0.4,0,0.2,1) both;
+}
+@keyframes panelOpen {
+  from { opacity: 0; transform: translateY(-16px) scaleY(0.95); }
+  to   { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+.detail-header {
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.detail-icon { font-size: 1.8rem; }
+.detail-title { font-family: var(--font-d); font-size: 1.2rem; font-weight: 600; color: var(--fg); }
+.detail-year-badge {
+  font-family: var(--font-m);
+  font-size: 0.65rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--border);
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+.detail-close {
+  margin-left: auto;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.detail-close:hover { border-color: var(--danger); color: var(--danger); transform: rotate(90deg); }
+.detail-body { padding: 26px; }
+.detail-body h4 { font-family: var(--font-d); font-size: 0.95rem; font-weight: 600; color: var(--fg); margin: 20px 0 8px; }
+.detail-body h4:first-child { margin-top: 0; }
+.detail-body p { font-size: 0.88rem; color: var(--fg2); line-height: 1.65; margin-bottom: 8px; }
+.fact-box {
+  background: var(--bg);
+  border-left: 3px solid var(--accent2);
+  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+  margin: 10px 0;
+  font-size: 0.85rem;
+  color: var(--fg2);
+  line-height: 1.6;
+}
+.fact-box strong { color: var(--accent2); }
+.formula-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-family: var(--font-m);
+  font-size: 0.85rem;
+  color: var(--accent3);
+  margin: 10px 0;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+.topic-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.topic-list li {
+  background: var(--bg2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  color: var(--fg2);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+  transition: transform 0.2s, background 0.2s;
+}
+.topic-list li:hover { transform: translateX(4px); background: var(--bg3); }
+.topic-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--border); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left,0px))); }
+
+/* ── EXPERIMENT CARDS ────────────────────── */
+.exp-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+  cursor: pointer;
+}
+.exp-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 32px rgba(0,0,0,0.3);
+  transform: translateY(-4px);
+}
+.exp-play-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(3,15,7,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+  border-radius: 16px;
+}
+.exp-card:hover .exp-play-overlay { opacity: 1; }
+.exp-play-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  box-shadow: 0 0 32px rgba(34,197,94,0.5);
+  transform: scale(0.7);
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.exp-card:hover .exp-play-btn { transform: scale(1); }
+
+/* ── CONFETTI CANVAS ─────────────────────── */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ── QUIZ shake/flash ────────────────────── */
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  15%  { transform: translateX(-8px); }
+  30%  { transform: translateX(8px); }
+  45%  { transform: translateX(-6px); }
+  60%  { transform: translateX(6px); }
+  75%  { transform: translateX(-3px); }
+  90%  { transform: translateX(3px); }
+}
+@keyframes flashGreen {
+  0%   { box-shadow: 0 0 0 rgba(34,197,94,0); }
+  50%  { box-shadow: 0 0 32px rgba(34,197,94,0.6); }
+  100% { box-shadow: 0 0 0 rgba(34,197,94,0); }
+}
+.shake { animation: shake 0.5s ease both; }
+.flash-green { animation: flashGreen 0.6s ease both; }
+
+/* FOOTER */
+footer {
+  border-top: 1px solid var(--border);
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left,0px)));
+  padding: 40px max(16px, env(safe-area-inset-left,0px));
+}
+.footer-inner { max-width: 1300px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.footer-logo { font-family: var(--font-d); font-weight: 700; color: var(--fg); font-size: 1.1rem; letter-spacing: -0.02em; }
+.footer-logo span { color: var(--accent); }
+.footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.footer-links a { font-size: 0.8rem; color: var(--fg2); text-decoration: none; transition: color 0.2s; }
+.footer-links a:hover { color: var(--accent); }
+.footer-copy { font-size: 0.72rem; color: var(--fg2); font-family: var(--font-m); }
+
+[hidden] { display: none !important; }
+@media (max-width: 600px) { .nav-links { display: none; } .hero { min-height: 70vh; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; } }
+</style>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen">
+  <div id="loading-logo"><span id="typing-text"></span><span class="cursor"></span></div>
+  <div id="loading-bar"><div id="loading-bar-fill"></div></div>
+</div>
+
+<!-- BACKGROUND ORBS -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+</div>
+
+<!-- CONFETTI CANVAS -->
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">🧬 <span>Ciências</span>Viva</a>
+    <ul class="nav-links">
+      <li><a href="#anos-finais">Anos Finais</a></li>
+      <li><a href="#ensino-medio">Ensino Médio</a></li>
+      <li><a href="#laboratorio">Laboratório</a></li>
+      <li><a href="#quiz-cien">Quiz</a></li>
+    </ul>
+    <button class="theme-toggle" id="themeToggle" aria-label="Tema">🌙</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <p class="hero-eyebrow">Do átomo ao universo</p>
+    <h1 class="hero-title">Ciências para<br>Todos os Anos</h1>
+    <p class="hero-sub">Conteúdo completo do 6° ao 3° ano do Ensino Médio — Biologia, Física, Química, Ciências da Terra e muito mais.</p>
+    <div class="hero-badges">
+      <span class="hero-badge">6° ao 9° ano</span>
+      <span class="hero-badge">Ensino Médio</span>
+      <span class="hero-badge">Biologia · Física · Química</span>
+      <span class="hero-badge">Experimentos</span>
+    </div>
+    <div class="hero-cta">
+      <a href="#anos-finais" class="btn-primary">Explorar conteúdo →</a>
+      <a href="#quiz-cien" class="btn-secondary">Fazer quiz</a>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ANOS FINAIS -->
+<section id="anos-finais">
+  <div class="section-label reveal">Ensino Fundamental II</div>
+  <h2 class="section-title reveal">Anos Finais — 6° ao 9° Ano</h2>
+  <p class="section-sub reveal">Selecione o ano escolar e explore todos os conteúdos de Ciências.</p>
+
+  <div class="year-tabs reveal" id="fundTabs" role="tablist"></div>
+  <div id="fundContentWrap" class="tab-content-wrap">
+    <div id="fundContent"></div>
+  </div>
+  <div id="fundDetail" aria-live="polite"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ENSINO MÉDIO -->
+<section id="ensino-medio">
+  <div class="section-label reveal">Ensino Médio</div>
+  <h2 class="section-title reveal">1° ao 3° Ano do Ensino Médio</h2>
+  <p class="section-sub reveal">Biologia, Física e Química separadas, com conteúdo aprofundado.</p>
+
+  <div class="year-tabs reveal" id="medioTabs" role="tablist"></div>
+  <div id="medioContentWrap" class="tab-content-wrap">
+    <div id="medioContent"></div>
+  </div>
+  <div id="medioDetail" aria-live="polite"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- LABORATÓRIO -->
+<section id="laboratorio">
+  <div class="section-label reveal">Mão na massa</div>
+  <h2 class="section-title reveal">Experimentos Caseiros</h2>
+  <p class="section-sub reveal">Experimentos simples que você pode fazer em casa ou na escola.</p>
+  <div id="labGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;"></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- QUIZ -->
+<section id="quiz-cien">
+  <div class="section-label reveal">Teste seus conhecimentos</div>
+  <h2 class="section-title reveal">Quiz de Ciências</h2>
+  <p class="section-sub reveal">12 questões de Biologia, Física e Química de todos os anos.</p>
+  <div id="quizCienCard" style="max-width:640px;background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:32px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);" class="reveal"></div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">🧬 <span>Ciências</span>Viva</div>
+    <div class="footer-links">
+      <a href="#anos-finais">Anos Finais</a>
+      <a href="#ensino-medio">Ensino Médio</a>
+      <a href="#laboratorio">Laboratório</a>
+      <a href="#quiz-cien">Quiz</a>
+    </div>
+    <div class="footer-copy">Do átomo ao universo 🌍</div>
+  </div>
+</footer>
+
+<script>
+// ── LOADING INTRO ──────────────────────────────────────────────────────
+(function() {
+  const text = 'CiênciasViva';
+  const el = document.getElementById('typing-text');
+  const bar = document.getElementById('loading-bar-fill');
+  const screen = document.getElementById('loading-screen');
+  let i = 0;
+  function type() {
+    if (i <= text.length) {
+      el.textContent = text.slice(0, i);
+      bar.style.width = (i / text.length * 100) + '%';
+      i++;
+      setTimeout(type, 80);
+    } else {
+      setTimeout(() => { screen.classList.add('done'); }, 300);
+    }
+  }
+  type();
+})();
+
+// ── THEME ──────────────────────────────────────────────────────────────
+const themeToggle = document.getElementById('themeToggle');
+let darkMode = true;
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  themeToggle.textContent = darkMode ? '☀️' : '🌙';
+  try { localStorage.setItem('cv-theme', darkMode ? 'dark' : 'light'); } catch(e) {}
+}
+try { const s = localStorage.getItem('cv-theme'); if(s) darkMode = s === 'dark'; } catch(e) {}
+applyTheme();
+themeToggle.addEventListener('click', () => { darkMode = !darkMode; applyTheme(); });
+
+// ── ACTIVE NAV LINK ────────────────────────────────────────────────────
+const navLinks = document.querySelectorAll('.nav-links a');
+const sections = document.querySelectorAll('section[id]');
+function updateActiveNav() {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 100) current = s.id; });
+  navLinks.forEach(a => { a.classList.toggle('active', a.getAttribute('href') === '#' + current); });
+}
+window.addEventListener('scroll', updateActiveNav, { passive: true });
+
+// ── HERO CANVAS ────────────────────────────────────────────────────────
+(function() {
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, atoms = [], bonds = [], dnaPoints = [];
+  const palette = ['34,197,94','245,158,11','56,189,248','167,139,250'];
+  const syms = ['H','O','C','N','Na','Fe','Ca','CO₂','H₂O','e⁻','pH','ATP','DNA','∂','⚛'];
+
+  function resize() { W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight; }
+
+  // Atom: nucleus + electrons orbiting
+  function mkAtom() {
+    return {
+      type: 'atom',
+      x: Math.random()*W, y: Math.random()*H,
+      r: 4+Math.random()*6,
+      electrons: Math.floor(1+Math.random()*3),
+      orbitR: 14+Math.random()*18,
+      angle: Math.random()*Math.PI*2,
+      speed: 0.012+Math.random()*0.025,
+      vx: (Math.random()-.5)*.4, vy: (Math.random()-.5)*.3,
+      hue: palette[Math.floor(Math.random()*palette.length)],
+      op: 0.25+Math.random()*0.4,
+    };
+  }
+
+  // Floating formula particle
+  function mkParticle() {
+    return {
+      type: 'particle',
+      x: Math.random()*W, y: H+20,
+      sym: syms[Math.floor(Math.random()*syms.length)],
+      size: 10+Math.random()*14,
+      op: 0.06+Math.random()*0.14,
+      vx: (Math.random()-.5)*.35, vy: -.07-.15*Math.random(),
+      hue: palette[Math.floor(Math.random()*palette.length)],
+    };
+  }
+
+  function init() {
+    resize();
+    atoms = Array.from({length:12}, mkAtom);
+    bonds = Array.from({length:5}, ()=>({
+      x: Math.random()*W, y: Math.random()*H,
+      len: 30+Math.random()*40,
+      angle: Math.random()*Math.PI,
+      speed: 0.004+Math.random()*0.006,
+      hue: palette[Math.floor(Math.random()*palette.length)],
+      op: 0.08+Math.random()*0.1,
+    }));
+    dnaPoints = Array.from({length:16}, (_,i)=>({
+      t: i*0.4,
+    }));
+    atoms.push(...Array.from({length:30}, mkParticle));
+  }
+
+  function drawAtom(a) {
+    a.angle += a.speed;
+    // nucleus
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${a.hue},${a.op})`;
+    ctx.fill();
+    // glow
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.r*2, 0, Math.PI*2);
+    const g = ctx.createRadialGradient(a.x,a.y,0,a.x,a.y,a.r*2);
+    g.addColorStop(0, `rgba(${a.hue},${a.op*0.5})`);
+    g.addColorStop(1, `rgba(${a.hue},0)`);
+    ctx.fillStyle = g;
+    ctx.fill();
+    // orbit ring
+    ctx.beginPath();
+    ctx.ellipse(a.x, a.y, a.orbitR, a.orbitR*0.4, a.angle*0.3, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(${a.hue},${a.op*0.3})`;
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+    // electrons
+    for(let e=0;e<a.electrons;e++) {
+      const ea = a.angle + e*(Math.PI*2/a.electrons);
+      const ex = a.x + Math.cos(ea)*a.orbitR;
+      const ey = a.y + Math.sin(ea)*a.orbitR*0.4;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 1.5, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${a.hue},${a.op*1.5})`;
+      ctx.fill();
+    }
+    a.x+=a.vx; a.y+=a.vy;
+    if(a.x<-60||a.x>W+60){a.vx*=-1;}
+    if(a.y<-60||a.y>H+60){a.vy*=-1;}
+  }
+
+  function drawBond(b) {
+    b.angle+=b.speed;
+    const x2 = b.x + Math.cos(b.angle)*b.len;
+    const y2 = b.y + Math.sin(b.angle)*b.len;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = `rgba(${b.hue},${b.op})`;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // dots at ends
+    ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${b.hue},${b.op*1.5})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(x2, y2, 2.5, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(${b.hue},${b.op*1.5})`; ctx.fill();
+  }
+
+  // DNA helix (top-right corner)
+  let dnaT = 0;
+  function drawDNA() {
+    dnaT += 0.008;
+    const dx = W*0.82, dy = 80, spacing = 18, amplitude = 22;
+    for(let i=0;i<14;i++) {
+      const y1 = dy + i*spacing;
+      const x1a = dx + Math.cos(dnaT + i*0.5)*amplitude;
+      const x1b = dx - Math.cos(dnaT + i*0.5)*amplitude;
+      const col1 = `rgba(34,197,94,0.25)`;
+      const col2 = `rgba(56,189,248,0.25)`;
+      ctx.beginPath(); ctx.arc(x1a, y1, 2.5, 0, Math.PI*2);
+      ctx.fillStyle = col1; ctx.fill();
+      ctx.beginPath(); ctx.arc(x1b, y1, 2.5, 0, Math.PI*2);
+      ctx.fillStyle = col2; ctx.fill();
+      if(i%2===0) {
+        ctx.beginPath(); ctx.moveTo(x1a, y1); ctx.lineTo(x1b, y1);
+        ctx.strokeStyle = 'rgba(167,139,250,0.2)'; ctx.lineWidth=1; ctx.stroke();
+      }
+    }
+    // connecting strands
+    ctx.beginPath();
+    for(let i=0;i<14;i++) {
+      const y1 = dy + i*spacing;
+      const x1a = dx + Math.cos(dnaT + i*0.5)*amplitude;
+      if(i===0) ctx.moveTo(x1a, y1); else ctx.lineTo(x1a, y1);
+    }
+    ctx.strokeStyle = 'rgba(34,197,94,0.2)'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.beginPath();
+    for(let i=0;i<14;i++) {
+      const y1 = dy + i*spacing;
+      const x1b = dx - Math.cos(dnaT + i*0.5)*amplitude;
+      if(i===0) ctx.moveTo(x1b, y1); else ctx.lineTo(x1b, y1);
+    }
+    ctx.strokeStyle = 'rgba(56,189,248,0.2)'; ctx.lineWidth=1.5; ctx.stroke();
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    for(const b of bonds) drawBond(b);
+    drawDNA();
+    for(const a of atoms) {
+      if(a.type==='atom') drawAtom(a);
+      else {
+        ctx.font=`${a.size}px 'JetBrains Mono',monospace`;
+        ctx.fillStyle=`rgba(${a.hue},${a.op})`;
+        ctx.fillText(a.sym, a.x, a.y);
+        a.x+=a.vx; a.y+=a.vy;
+        if(a.y<-30){a.y=H+10;a.x=Math.random()*W;}
+        if(a.x<-50||a.x>W+50){a.x=Math.random()*W;a.y=H+10;}
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  init(); draw();
+})();
+
+// ── SCROLL REVEAL ──────────────────────────────────────────────────────
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry, _) => {
+    if (entry.isIntersecting) {
+      // stagger children
+      const siblings = Array.from(entry.target.parentElement.querySelectorAll('.reveal'));
+      const idx = siblings.indexOf(entry.target);
+      entry.target.style.transitionDelay = (idx * 0.08) + 's';
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+function initReveal() {
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+}
+
+// ── 3D TILT ON CARDS ───────────────────────────────────────────────────
+function initTilt(container) {
+  container.querySelectorAll('.subject-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width/2;
+      const y = e.clientY - r.top - r.height/2;
+      const rx = -(y/r.height)*12;
+      const ry =  (x/r.width)*12;
+      card.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+    });
+  });
+}
+
+// ── CONFETTI ───────────────────────────────────────────────────────────
+const confCv = document.getElementById('confetti-canvas');
+const confCtx = confCv.getContext('2d');
+confCv.width = window.innerWidth; confCv.height = window.innerHeight;
+window.addEventListener('resize', () => { confCv.width=window.innerWidth; confCv.height=window.innerHeight; });
+let confParticles = [];
+function spawnConfetti() {
+  const colors = ['#22c55e','#f59e0b','#38bdf8','#a78bfa','#f87171','#fff'];
+  for(let i=0;i<60;i++) {
+    confParticles.push({
+      x: confCv.width/2+Math.random()*200-100,
+      y: confCv.height*0.6,
+      vx: (Math.random()-.5)*10,
+      vy: -(5+Math.random()*8),
+      w: 6+Math.random()*8,
+      h: 4+Math.random()*6,
+      angle: Math.random()*Math.PI*2,
+      spin: (Math.random()-.5)*0.3,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 1,
+      decay: 0.015+Math.random()*0.02,
+    });
+  }
+}
+function animateConfetti() {
+  confCtx.clearRect(0,0,confCv.width,confCv.height);
+  confParticles = confParticles.filter(p=>p.life>0);
+  for(const p of confParticles) {
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.3;
+    p.angle+=p.spin; p.life-=p.decay;
+    confCtx.save();
+    confCtx.globalAlpha=Math.max(0,p.life);
+    confCtx.translate(p.x,p.y);
+    confCtx.rotate(p.angle);
+    confCtx.fillStyle=p.color;
+    confCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    confCtx.restore();
+  }
+  if(confParticles.length>0) requestAnimationFrame(animateConfetti);
+  else confCtx.clearRect(0,0,confCv.width,confCv.height);
+}
+
+// ── DATA ───────────────────────────────────────────────────────────────
+const fundYears = [
+  {
+    id: 'ano6', label: '6° Ano', color: '#22c55e', glow:'rgba(34,197,94,0.3)',
+    subjects: [
+      {
+        icon:'🌍', name:'Terra e Universo', color:'#22c55e',
+        preview:'O planeta Terra, movimentos, camadas e o Sistema Solar.',
+        tags:['Sistema Solar','Camadas da Terra','Eclipses'],
+        sections:[
+          {title:'O Sistema Solar',text:'O Sistema Solar é formado pelo Sol (estrela central) e os 8 planetas que o orbitam: Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano e Netuno.'},
+          {title:'Movimentos da Terra',items:['Rotação: movimento da Terra em torno do próprio eixo (24h) → causa os dias e noites','Translação: movimento da Terra ao redor do Sol (365 dias) → causa as estações do ano','Inclinação axial de 23,5° → causa a variação das estações']},
+          {title:'Camadas da Terra',items:['Crosta: camada externa sólida e rochosa (5-70 km)','Manto: camada intermediária com rochas semifluidas (2.900 km)','Núcleo externo: líquido (ferro e níquel)','Núcleo interno: sólido (pressão extrema)']},
+          {title:'Curiosidade', fact:'A distância média da Terra ao Sol é de 150 milhões de km (1 UA — Unidade Astronômica). A luz do Sol leva 8 minutos para chegar até nós!'},
+        ]
+      },
+      {
+        icon:'💧', name:'Água e Vida', color:'#38bdf8',
+        preview:'Ciclo da água, estados físicos, importância para os seres vivos.',
+        tags:['Ciclo da água','Estados físicos','Poluição'],
+        sections:[
+          {title:'O Ciclo da Água',text:'A água circula continuamente entre oceanos, atmosfera e continentes por evaporação, condensação e precipitação.'},
+          {title:'Etapas do Ciclo',items:['Evaporação: água líquida → vapor (calor do Sol)','Transpiração vegetal: plantas liberam vapor','Condensação: vapor → gotículas (formação de nuvens)','Precipitação: chuva, neve ou granizo','Infiltração: água penetra no solo → lençol freático']},
+          {title:'Estados Físicos da Água',items:['Sólido: gelo (abaixo de 0°C)','Líquido: água (0°C a 100°C)','Gasoso: vapor (acima de 100°C ao nível do mar)']},
+          {title:'Curiosidade', fact:'Cerca de 97% da água da Terra está nos oceanos (salgada). Apenas 3% é doce, e a maior parte está em geleiras e aquíferos!'},
+        ]
+      },
+      {
+        icon:'🌿', name:'Seres Vivos e Células', color:'#a78bfa',
+        preview:'Características dos seres vivos, célula, classificação e diversidade.',
+        tags:['Célula','Reinos','Nutrição'],
+        sections:[
+          {title:'Características dos Seres Vivos',items:['Organização celular','Metabolismo (alimentação e energia)','Reprodução','Crescimento e desenvolvimento','Resposta a estímulos','Adaptação ao ambiente']},
+          {title:'A Célula',text:'A célula é a unidade básica da vida. Existem dois tipos principais:'},
+          {title:'',items:['Célula Procariótica: sem núcleo definido (bactérias)','Célula Eucariótica: com núcleo organizado (animais, plantas, fungos, protistas)','Organelas: mitocôndria (energia), cloroplasto (fotossíntese), ribossomo (proteínas)']},
+          {title:'Os 5 Reinos',items:['Monera: bactérias e cianobactérias','Protista: algas e protozoários','Fungi: fungos e cogumelos','Plantae: plantas','Animalia: animais']},
+          {title:'Curiosidade', fact:'O corpo humano tem cerca de 37 trilhões de células! Cada célula é como uma mini cidade com funções específicas.'},
+        ]
+      },
+      {
+        icon:'⚗️', name:'Misturas e Substâncias', color:'#f59e0b',
+        preview:'Matéria, propriedades, misturas e métodos de separação.',
+        tags:['Matéria','Misturas','Separação'],
+        sections:[
+          {title:'Propriedades da Matéria',items:['Massa: quantidade de matéria','Volume: espaço ocupado','Densidade: d = m/V','Estado físico: sólido, líquido ou gasoso','Ponto de fusão e ebulição','Solubilidade: capacidade de se dissolver']},
+          {title:'Misturas',text:'Misturas homogêneas têm aspecto uniforme (solução de sal na água). Misturas heterogêneas têm fases visíveis (água e óleo).'},
+          {title:'Métodos de Separação',items:['Filtração: sólido insolúvel + líquido','Decantação: líquidos imiscíveis (densidade diferente)','Destilação: separação por pontos de ebulição','Peneiração: sólidos de tamanhos diferentes','Evaporação: dissolver sólido de líquido','Centrifugação: uso da força centrífuga']},
+          {title:'Curiosidade', fact:'Destilação é usada há séculos! Os alquimistas medievais usavam esse método para "purificar" substâncias. Hoje é usada para produzir combustíveis e bebidas.'},
+        ]
+      },
+    ]
+  },
+  {
+    id: 'ano7', label: '7° Ano', color: '#38bdf8', glow:'rgba(56,189,248,0.3)',
+    subjects: [
+      {
+        icon:'🦠', name:'Seres Vivos I — Microrganismos', color:'#22c55e',
+        preview:'Vírus, bactérias, fungos, doenças e medidas de saúde.',
+        tags:['Vírus','Bactérias','Doenças'],
+        sections:[
+          {title:'Vírus',text:'Os vírus são agentes infecciosos acelulares (sem células). Só se reproduzem dentro de células hospedeiras. Causam gripe, dengue, COVID-19, HIV.'},
+          {title:'Bactérias',text:'São procariontes unicelulares. Podem ser benéficas (lactobacillus no iogurte, fixação de nitrogênio) ou causadoras de doenças (tuberculose, cólera, tétano).'},
+          {title:'Fungos',items:['Decompositores da matéria orgânica','Levedo: fermentação (pão, cerveja)','Cogumelos: alguns são comestíveis, outros venenosos','Causam doenças: micoses']},
+          {title:'Protozoários',items:['Plasmodium: malária (transmissão pelo mosquito Anopheles)','Trypanosoma: doença de Chagas (barbeiro)','Giardia: giardíase (água contaminada)','Entamoeba: amebíase']},
+          {title:'Curiosidade', fact:'Estima-se que haja mais bactérias no intestino humano (cerca de 100 trilhões) do que células no corpo inteiro! Elas formam a microbiota intestinal, essencial para a digestão.'},
+        ]
+      },
+      {
+        icon:'🌱', name:'Reino Plantae', color:'#22c55e',
+        preview:'Plantas, fotossíntese, reprodução vegetal e classificação.',
+        tags:['Fotossíntese','Raiz/Caule/Folha','Reprodução'],
+        sections:[
+          {title:'Grupos de Plantas',items:['Briófitas: musgos (sem vasos condutores, sem sementes)','Pteridófitas: samambaias e avencas (com vasos, sem sementes)','Gimnospermas: pinheiros e araucárias (sementes nuas)','Angiospermas: plantas com flores e frutos (sementes em ovários)']},
+          {title:'Fotossíntese',text:'Processo pelo qual as plantas convertem energia luminosa em energia química (glicose):'},
+          {title:'', formula:'6CO₂ + 6H₂O + luz → C₆H₁₂O₆ + 6O₂'},
+          {title:'Órgãos Vegetativos',items:['Raiz: absorção de água e nutrientes, fixação no solo','Caule: transporte de seiva (bruta e elaborada)','Folha: fotossíntese, respiração, transpiração']},
+          {title:'Curiosidade', fact:'Uma árvore adulta absorve cerca de 22 kg de CO₂ por ano e produz oxigênio suficiente para 4 pessoas respirarem. As florestas são os "pulmões do planeta"!'},
+        ]
+      },
+      {
+        icon:'🐠', name:'Reino Animal', color:'#f59e0b',
+        preview:'Invertebrados, vertebrados, características e adaptações.',
+        tags:['Invertebrados','Vertebrados','Adaptação'],
+        sections:[
+          {title:'Invertebrados',items:['Poríferos: esponjas (filtração de água)','Cnidários: águas-vivas e corais (cnidócitos)','Platelmintos: planárias e tênia (parasitas)','Nematoides: ascaris (parasita humano)','Anelídeos: minhocas (3 tipos de anéis)','Moluscos: polvos, mariscos, caramujos','Artrópodos: insetos, aracnídeos, crustáceos','Equinodermos: estrelas-do-mar']},
+          {title:'Vertebrados',items:['Peixes: respiração branquial, sangue frio','Anfíbios: duas fases de vida, pele úmida (rãs)','Répteis: escamas, ovos com casca (lagartos, cobras)','Aves: penas, bico, ovos (endotérmicos)','Mamíferos: pelos, amamentação, endotérmicos']},
+          {title:'Curiosidade', fact:'Os polvos têm 3 corações, sangue azul (hemocianina com cobre, não hemoglobina com ferro) e são considerados os invertebrados mais inteligentes!'},
+        ]
+      },
+      {
+        icon:'🌡️', name:'Ecologia e Ambiente', color:'#38bdf8',
+        preview:'Ecossistemas, cadeias alimentares, biomas e preservação.',
+        tags:['Ecossistema','Cadeia alimentar','Biomas'],
+        sections:[
+          {title:'Componentes do Ecossistema',items:['Bióticos: seres vivos (produtores, consumidores, decompositores)','Abióticos: luz, temperatura, água, solo, ar']},
+          {title:'Cadeia Alimentar',text:'Produtores (plantas) → Consumidores primários (herbívoros) → Consumidores secundários (carnívoros) → Decompositores (fungos e bactérias)'},
+          {title:'Biomas Brasileiros',items:['Amazônia: maior floresta tropical do mundo','Cerrado: savana com grande biodiversidade','Mata Atlântica: um dos mais ameaçados do mundo','Caatinga: semiárido exclusivo do Brasil','Pantanal: maior área úmida continental','Pampa: campos temperados do Sul']},
+          {title:'Curiosidade', fact:'O Brasil abriga 20% de toda a biodiversidade do planeta! Somos o país com maior variedade de espécies de plantas, répteis, anfíbios e peixes de água doce.'},
+        ]
+      },
+    ]
+  },
+  {
+    id: 'ano8', label: '8° Ano', color: '#a78bfa', glow:'rgba(167,139,250,0.3)',
+    subjects: [
+      {
+        icon:'🫀', name:'Corpo Humano I', color:'#f87171',
+        preview:'Sistemas digestório, respiratório, circulatório e excretor.',
+        tags:['Digestão','Respiração','Circulação'],
+        sections:[
+          {title:'Sistema Digestório',items:['Boca: mastigação e salivação (amilase)','Esôfago: condução do alimento','Estômago: suco gástrico (HCl + pepsinogênio)','Intestino delgado: absorção de nutrientes (vilosidades)','Intestino grosso: absorção de água, formação de fezes']},
+          {title:'Sistema Respiratório',text:'Responsável pelas trocas gasosas (O₂ entra, CO₂ sai):'},
+          {title:'',items:['Nariz → Faringe → Laringe → Traqueia → Brônquios → Bronquíolos → Alvéolos pulmonares','Hematose: troca gasosa entre alvéolos e capilares sanguíneos']},
+          {title:'Sistema Circulatório',items:['Coração: 4 câmaras (2 átrios + 2 ventrículos)','Artérias: levam sangue do coração','Veias: trazem sangue ao coração','Capilares: trocas entre sangue e células','Grande circulação: coração → corpo → coração','Pequena circulação: coração → pulmões → coração']},
+          {title:'Curiosidade', fact:'O coração bate cerca de 100.000 vezes por dia e bombeia 7.000 litros de sangue! Em 70 anos de vida, bate mais de 2,5 bilhões de vezes sem descansar.'},
+        ]
+      },
+      {
+        icon:'🧠', name:'Corpo Humano II', color:'#a78bfa',
+        preview:'Sistemas nervoso, endócrino, reprodutor e imunológico.',
+        tags:['Neurônios','Hormônios','Imunidade'],
+        sections:[
+          {title:'Sistema Nervoso',items:['Neurônio: célula nervosa (dendritos → corpo → axônio)','SNC: encéfalo (cérebro, cerebelo, bulbo) + medula espinhal','SNP: nervos que conectam SNC ao corpo','Sinapses: comunicação entre neurônios (neurotransmissores)']},
+          {title:'Sistema Endócrino',items:['Hipófise: "glândula mestra" (GH, TSH, FSH)','Tireoide: T3 e T4 (metabolismo)','Pâncreas: insulina e glucagon (glicose)','Suprarrenais: adrenalina (estresse)','Gônadas: estrogênio e testosterona (reprodução)']},
+          {title:'Sistema Imunológico',items:['Barreiras físicas: pele, mucosas, cílios','Leucócitos: neutrófilos, linfócitos, macrófagos','Linfócitos B: produzem anticorpos','Linfócitos T: destroem células infectadas','Memória imunológica: base das vacinas']},
+          {title:'Curiosidade', fact:'O cérebro humano tem cerca de 86 bilhões de neurônios, conectados por mais de 100 trilhões de sinapses. A velocidade dos impulsos nervosos pode chegar a 120 m/s!'},
+        ]
+      },
+      {
+        icon:'⚡', name:'Física — Introdução', color:'#f59e0b',
+        preview:'Grandezas físicas, movimento, força e energia.',
+        tags:['Cinemática','Força','Energia'],
+        sections:[
+          {title:'Grandezas Físicas',items:['Comprimento (m), Massa (kg), Tempo (s)','Velocidade (m/s), Aceleração (m/s²)','Força (N), Energia (J), Potência (W)']},
+          {title:'Cinemática',text:'Estudo do movimento sem analisar suas causas:'},
+          {title:'', formula:'v = Δs/Δt  (velocidade média)\na = Δv/Δt  (aceleração média)\ns = s₀ + v₀t + at²/2  (MUV)'},
+          {title:'Leis de Newton',items:['1ª Lei (Inércia): sem força resultante, o corpo continua em repouso ou MRU','2ª Lei: F = m·a (força = massa × aceleração)','3ª Lei (Ação e Reação): toda ação tem reação igual e oposta']},
+          {title:'Energia',items:['Cinética: Ec = mv²/2','Potencial gravitacional: Ep = mgh','Trabalho: τ = F·d·cos θ','Conservação da energia: energia não se cria nem se destrói']},
+          {title:'Curiosidade', fact:'Newton desenvolveu as 3 Leis do Movimento e a Lei da Gravitação Universal em apenas 2 anos (1665-1666), durante a Grande Praga de Londres — isolado em casa!'},
+        ]
+      },
+      {
+        icon:'🧪', name:'Química — Introdução', color:'#22c55e',
+        preview:'Átomos, elementos, tabela periódica e ligações químicas.',
+        tags:['Átomo','Tabela Periódica','Ligações'],
+        sections:[
+          {title:'Modelo Atômico Atual',items:['Prótons (+): núcleo — define o elemento','Nêutrons (0): núcleo — define isótopos','Elétrons (-): eletrosfera — define reatividade','Número atômico Z = n° de prótons','Número de massa A = P + N']},
+          {title:'Tabela Periódica',items:['118 elementos conhecidos','Períodos (linhas): 7 no total','Grupos/Famílias (colunas): propriedades semelhantes','Metais (esquerda): bons condutores','Não-metais (direita): maus condutores','Gases nobres (Grupo 18): estáveis, inreativos']},
+          {title:'Ligações Químicas',items:['Iônica: metal + não-metal (NaCl, CaCO₃)','Covalente: não-metal + não-metal (H₂O, CO₂)','Metálica: metal + metal (Fe, Cu, Al)']},
+          {title:'Curiosidade', fact:'O Hidrogênio é o elemento mais abundante do universo (75% da matéria visível). O nosso Sol é uma enorme bola de Hidrogênio sendo transformado em Hélio por fusão nuclear!'},
+        ]
+      },
+    ]
+  },
+  {
+    id: 'ano9', label: '9° Ano', color: '#f59e0b', glow:'rgba(245,158,11,0.3)',
+    subjects: [
+      {
+        icon:'🔋', name:'Eletricidade', color:'#f59e0b',
+        preview:'Cargas elétricas, corrente, tensão, resistência e circuitos.',
+        tags:['Lei de Ohm','Circuitos','Magnetismo'],
+        sections:[
+          {title:'Conceitos Básicos',items:['Carga elétrica: unidade Coulomb (C)','Corrente elétrica: I = Q/t (Ampère)','Tensão (ddp): U = J/Q (Volt)','Resistência elétrica: R (Ohm)']},
+          {title:'Lei de Ohm', formula:'U = R · I\n(Tensão = Resistência × Corrente)'},
+          {title:'Circuitos',items:['Série: mesmo I, tensões somam, R_total = R₁+R₂+...','Paralelo: mesma U, correntes somam, 1/R_total = 1/R₁+1/R₂+...','Potência elétrica: P = U·I = R·I² = U²/R']},
+          {title:'Magnetismo',items:['Todo imã tem dois polos: Norte e Sul','Polos iguais se repelem, opostos se atraem','Campo magnético terrestre protege da radiação solar','Eletromagnetismo: corrente elétrica cria campo magnético']},
+          {title:'Curiosidade', fact:'O raio é uma descarga elétrica com até 1 bilhão de Volts e temperatura de 30.000°C (5× mais quente que a superfície do Sol)! Dura apenas 0,2 segundos.'},
+        ]
+      },
+      {
+        icon:'☢️', name:'Reações Químicas', color:'#22c55e',
+        preview:'Reações, equações, tipos, velocidade e pH.',
+        tags:['Equações','Tipos de reação','pH'],
+        sections:[
+          {title:'Lei de Lavoisier',text:'"A massa total dos reagentes é igual à massa total dos produtos." — Matéria não se cria nem se destrói, apenas se transforma.'},
+          {title:'Tipos de Reação',items:['Síntese: A + B → AB','Análise: AB → A + B','Simples troca: A + BC → AC + B','Dupla troca: AB + CD → AD + CB','Combustão: combustível + O₂ → CO₂ + H₂O + calor']},
+          {title:'pH — Escala de Acidez', formula:'pH = -log[H⁺]\npH < 7: ácido\npH = 7: neutro\npH > 7: básico/alcalino'},
+          {title:'Exemplos de pH',items:['Suco de limão: pH ≈ 2 (muito ácido)','Vinagre: pH ≈ 3','Sangue humano: pH ≈ 7,4 (levemente básico)','Água do mar: pH ≈ 8','Soda cáustica: pH ≈ 14']},
+          {title:'Curiosidade', fact:'O estômago produz ácido clorídrico (HCl) com pH entre 1,5 e 3,5 — ácido suficiente para dissolver metal! A mucosa gástrica se renova a cada 3-4 dias para não se autodigerir.'},
+        ]
+      },
+      {
+        icon:'🌌', name:'Astronomia', color:'#38bdf8',
+        preview:'Cosmologia, estrelas, galáxias e origem do universo.',
+        tags:['Big Bang','Estrelas','Galáxias'],
+        sections:[
+          {title:'Origem do Universo',text:'O Big Bang ocorreu há cerca de 13,8 bilhões de anos. O universo começou de um ponto extremamente denso e quente e se expandiu até hoje — e continua se expandindo!'},
+          {title:'Ciclo de Vida das Estrelas',items:['Nebulosa → Protoestrela → Estrela da Sequência Principal','Estrelas pequenas (como o Sol): → Gigante Vermelha → Anã Branca','Estrelas massivas: → Supernova → Estrela de Nêutrons ou Buraco Negro']},
+          {title:'Galáxias',items:['Via Láctea: galáxia espiral com 200-400 bilhões de estrelas','Andromêda: galáxia vizinha (2,5 milhões de anos-luz)','Universo observável: ~2 trilhões de galáxias']},
+          {title:'Curiosidade', fact:'A luz do Sol que chega à Terra partiu do Sol há 8 minutos. A estrela mais próxima (Próxima Centauri) está a 4,2 anos-luz — sua luz leva 4,2 anos para chegar aqui!'},
+        ]
+      },
+      {
+        icon:'🧬', name:'Genética Básica', color:'#a78bfa',
+        preview:'DNA, hereditariedade, Mendel e biotecnologia.',
+        tags:['DNA','Hereditariedade','Mendel'],
+        sections:[
+          {title:'DNA e Genes',items:['DNA: ácido desoxirribonucleico (dupla hélice)','Bases nitrogenadas: Adenina (A), Timina (T), Citosina (C), Guanina (G)','A-T e C-G (pares complementares)','Gene: segmento de DNA que codifica uma proteína','Cromossomo: DNA + proteínas (humanos: 46 cromossomos = 23 pares)']},
+          {title:'Leis de Mendel',items:['1ª Lei (Segregação): os alelos se separam na formação dos gametas','2ª Lei (Segregação independente): genes em cromossomos diferentes segregam independentemente','Dominância: alelo dominante (A) se expressa sobre o recessivo (a)','Aa = fenótipo dominante; aa = fenótipo recessivo']},
+          {title:'Curiosidade', fact:'Humanos compartilham 98,7% do DNA com chimpanzés e 60% com bananas! O DNA de um único humano, se esticado, mediria 2 metros — e temos 37 trilhões de células.'},
+        ]
+      },
+    ]
+  },
+];
+
+const medioYears = [
+  {
+    id: 'em1', label: '1° EM', color: '#22c55e', glow:'rgba(34,197,94,0.3)',
+    subjects: [
+      {
+        icon:'🔬', name:'Biologia Celular e Molecular', color:'#22c55e',
+        preview:'Célula eucariótica, organelas, ciclo celular e metabolismo.',
+        tags:['Organelas','Mitose','Fotossíntese'],
+        sections:[
+          {title:'Organelas Celulares',items:['Núcleo: DNA, controle celular','Mitocôndria: respiração celular (ATP)','Cloroplasto: fotossíntese (apenas vegetal)','Retículo Endoplasmático: síntese de proteínas/lipídios','Complexo de Golgi: processamento e secreção','Lisossomo: digestão intracelular','Ribossomo: síntese proteica']},
+          {title:'Fotossíntese',formula:'Fase Clara: 6H₂O → 6O₂ + 12H⁺ + 12e⁻\nFase Escura: 6CO₂ + 12H⁺ → C₆H₁₂O₆ + 6H₂O'},
+          {title:'Respiração Celular', formula:'C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + 36-38 ATP'},
+          {title:'Divisão Celular',items:['Mitose: 4 fases (Prófase, Metáfase, Anáfase, Telófase)','Resultado: 2 células filhas idênticas à mãe (diploides)','Meiose: divisão com recombinação genética','Resultado: 4 células haploides (gametas)']},
+        ]
+      },
+      {
+        icon:'⚡', name:'Física — Mecânica', color:'#f59e0b',
+        preview:'Cinemática vetorial, dinâmica, trabalho, energia e gravitação.',
+        tags:['MRU','MUV','Gravitação'],
+        sections:[
+          {title:'Cinemática', formula:'MRU: s = s₀ + vt\nMUV: v = v₀ + at\ns = s₀ + v₀t + at²/2\nv² = v₀² + 2aΔs (Torricelli)'},
+          {title:'Dinâmica (Leis de Newton)',formula:'F = ma\nFrição: f = μN\nForça gravitacional: F = G·m₁·m₂/d²\nG = 6,67×10⁻¹¹ N·m²/kg²'},
+          {title:'Trabalho e Energia',formula:'W = F·d·cos θ\nEc = mv²/2\nEp = mgh\nPotência: P = W/Δt (Watt)'},
+          {title:'Gravitação Universal',items:['Lei de Newton: F = G·m₁·m₂/d²','Leis de Kepler: órbitas elípticas','Velocidade de escape: ve = √(2GM/R)','g na superfície terrestre ≈ 9,8 m/s²']},
+        ]
+      },
+      {
+        icon:'⚗️', name:'Química Geral', color:'#38bdf8',
+        preview:'Estequiometria, soluções, termoquímica e gases.',
+        tags:['Mol','Soluções','Gases'],
+        sections:[
+          {title:'Mol e Número de Avogadro',formula:'1 mol = 6,02×10²³ partículas\nMassa molar (M): g/mol\nn = m/M  (moles = massa/massa molar)'},
+          {title:'Estequiometria',text:'Baseada em proporções molares das equações balanceadas. Permite calcular massa de reagentes e produtos.'},
+          {title:'Soluções',formula:'Concentração molar: C = n/V (mol/L)\nConcentração em g/L: Cg = m/V\nDiluição: C₁V₁ = C₂V₂'},
+          {title:'Gases — Lei dos Gases Ideais',formula:'PV = nRT\nP=pressão(atm), V=volume(L)\nn=moles, R=0,082 atm·L/(mol·K)\nT=temperatura(K)'},
+          {title:'Termoquímica',items:['ΔH < 0: reação exotérmica (libera calor)','ΔH > 0: reação endotérmica (absorve calor)','Lei de Hess: ΔH total = soma dos ΔH das etapas']},
+        ]
+      },
+    ]
+  },
+  {
+    id: 'em2', label: '2° EM', color: '#a78bfa', glow:'rgba(167,139,250,0.3)',
+    subjects: [
+      {
+        icon:'🧬', name:'Biologia — Genética', color:'#a78bfa',
+        preview:'Genética mendeliana, molecular, mutações e biotecnologia.',
+        tags:['Hereditariedade','Mutação','PCR'],
+        sections:[
+          {title:'Genética Mendeliana Avançada',items:['Codominância: ambos alelos se expressam (tipo AB no sangue)','Dominância incompleta: fenótipo intermediário','Polialelia: mais de 2 alelos para o gene (ABO)','Ligação gênica: genes no mesmo cromossomo','Genes ligados ao sexo: cromossomos X e Y']},
+          {title:'Sistema ABO e Rh',items:['Tipo A: alelos Iᴬ Iᴬ ou Iᴬ i','Tipo B: alelos Iᴮ Iᴮ ou Iᴮ i','Tipo AB: Iᴬ Iᴮ (codominância)','Tipo O: i i (recessivo)','Rh+: antígeno D presente; Rh-: ausente']},
+          {title:'Biotecnologia',items:['PCR: amplificação do DNA','Eletroforese: separação de fragmentos de DNA','OGM: organismos geneticamente modificados','Terapia gênica: correção de genes defeituosos','CRISPR-Cas9: edição genética de precisão']},
+        ]
+      },
+      {
+        icon:'🌊', name:'Física — Ondas e Ótica', color:'#38bdf8',
+        preview:'Ondas mecânicas, som, luz, óptica geométrica e espelhos.',
+        tags:['Ondas','Luz','Lentes'],
+        sections:[
+          {title:'Ondas',formula:'v = λ·f  (velocidade = comprimento × frequência)\nT = 1/f  (período = inverso da frequência)\nSom no ar: v ≈ 340 m/s'},
+          {title:'Espectro Eletromagnético',items:['Ondas de rádio → micro-ondas → infravermelho → luz visível → ultravioleta → raios X → raios γ','Luz visível: 400-700 nm','Velocidade da luz no vácuo: c = 3×10⁸ m/s']},
+          {title:'Óptica Geométrica',formula:'Lei de Snell-Descartes: n₁·sen θ₁ = n₂·sen θ₂\nEquação de Gauss (lentes/espelhos): 1/f = 1/p + 1/p\''},
+          {title:'Espelhos e Lentes',items:['Espelho plano: imagem virtual, direita, mesmo tamanho','Espelho côncavo: pode ser real ou virtual','Espelho convexo: sempre virtual, menor','Lente convergente: f > 0 (óculos de hipermétropes)','Lente divergente: f < 0 (óculos de míopes)']},
+        ]
+      },
+      {
+        icon:'🧪', name:'Química Orgânica', color:'#22c55e',
+        preview:'Carbono, hidrocarbonetos, funções orgânicas e reações.',
+        tags:['Hidrocarbonetos','Funções','Isomeria'],
+        sections:[
+          {title:'O Carbono',items:['Tetravalente: faz 4 ligações','Cadeia aberta ou fechada','Saturada (só σ) ou insaturada (σ+π)','Homogênea (só C e H) ou heterogênea (+O,N,S...)']},
+          {title:'Funções Orgânicas',items:['Álcool: -OH (etanol: C₂H₅OH)','Ácido carboxílico: -COOH (ácido acético: CH₃COOH)','Éster: -COO- (acetato de etila)','Aldeído: -CHO (formaldeído)','Cetona: >C=O (acetona: CH₃COCH₃)','Amina: -NH₂ (aminoácidos)']},
+          {title:'Reações Orgânicas',items:['Substituição: H substituído por outro átomo','Adição: quebra de dupla/tripla ligação','Eliminação: formação de dupla ligação','Combustão: oxidação completa → CO₂ + H₂O']},
+        ]
+      },
+    ]
+  },
+  {
+    id: 'em3', label: '3° EM', color: '#f87171', glow:'rgba(248,113,113,0.3)',
+    subjects: [
+      {
+        icon:'🌍', name:'Ecologia e Evolução', color:'#22c55e',
+        preview:'Teoria da evolução, seleção natural, ecologia de populações.',
+        tags:['Darwin','Seleção natural','Biodiversidade'],
+        sections:[
+          {title:'Teoria da Evolução',items:['Lamarck (1809): herança dos caracteres adquiridos (incorreta)','Darwin (1859): seleção natural — A Origem das Espécies','Variabilidade genética + seleção + tempo = evolução','Especiação: formação de novas espécies por isolamento']},
+          {title:'Seleção Natural',text:'Organismos com características mais vantajosas sobrevivem e se reproduzem mais, transmitindo essas características às gerações seguintes.'},
+          {title:'Ecologia de Populações',formula:'Taxa de crescimento: r = (nascimentos - mortes) / N\nCapacidade de suporte (K): limite da população\nCrescimento logístico: dN/dt = rN(1 - N/K)'},
+          {title:'Relações Ecológicas',items:['Mutualismo: +/+ (abelha e flor)','Comensalismo: +/0 (rêmora e tubarão)','Parasitismo: +/- (carrapato e hospedeiro)','Predação: +/- (predador e presa)','Competição: -/- (por recursos)']},
+        ]
+      },
+      {
+        icon:'⚡', name:'Física Moderna', color:'#f59e0b',
+        preview:'Relatividade, mecânica quântica, física nuclear e partículas.',
+        tags:['Relatividade','Quântica','Nuclear'],
+        sections:[
+          {title:'Relatividade Especial (Einstein)',formula:'E = mc²  (massa-energia)\nDilatação do tempo: t = t₀/√(1-v²/c²)\nContração do espaço: L = L₀·√(1-v²/c²)'},
+          {title:'Mecânica Quântica',items:['Dualidade onda-partícula: luz e matéria','Princípio da incerteza de Heisenberg: Δx·Δp ≥ ℏ/2','Equação de Schrödinger: estado quântico','Fóton: E = hf (energia quântica)']},
+          {title:'Física Nuclear',formula:'Energia de ligação: ΔE = Δm·c²\nFissão: ²³⁵U + n → produtos + energia\nFusão: ²H + ³H → ⁴He + n + 17,6 MeV\nDecaimento: N = N₀·e^(-λt)'},
+          {title:'Partículas Elementares',items:['Quarks: up, down, charm, strange, top, bottom','Léptons: elétron, múon, tau (+ neutrinos)','Bósons: fóton (EM), W/Z (fraca), glúon (forte)','Higgs: responsável pela massa das partículas (descoberto em 2012)']},
+        ]
+      },
+      {
+        icon:'⚗️', name:'Química Avançada', color:'#38bdf8',
+        preview:'Eletroquímica, cinética, equilíbrio, polímeros e bioquímica.',
+        tags:['Eletrólise','Equilíbrio','Polímeros'],
+        sections:[
+          {title:'Eletroquímica',formula:'Pilha: reação espontânea → corrente\nEletrólise: corrente → reação não-espontânea\nLei de Faraday: m = (M·i·t)/(n·F)\nF = 96.500 C/mol (constante de Faraday)'},
+          {title:'Equilíbrio Químico',formula:'Kc = [produtos] / [reagentes]\nPrincípio de Le Chatelier: o equilíbrio se desloca para minimizar perturbações\nKw = [H⁺][OH⁻] = 10⁻¹⁴ (a 25°C)'},
+          {title:'Polímeros',items:['Adição: etileno → polietileno (PE)','Condensação: ácido + álcool → poliéster','Borracha natural: poliisopreno','Nylon: poliamida (Carothers, 1935)','Bioplásticos: PLA (ácido polilático)']},
+          {title:'Bioquímica',items:['Carboidratos: fonte de energia rápida (glicose, C₆H₁₂O₆)','Lipídios: reserva de energia, membranas (ácidos graxos)','Proteínas: enzimas, estrutura (aminoácidos → peptídeos)','Ácidos Nucleicos: DNA e RNA (informação genética)']},
+        ]
+      },
+    ]
+  },
+];
+
+// ── RENDER TABS & CONTENT ──────────────────────────────────────────────
+let fundActive = 'ano6', medioActive = 'em1';
+let fundOpenCard = null, medioOpenCard = null;
+
+function renderYearTabs(years, containerId, activeId, onClick) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = years.map(y => `
+    <button class="year-tab${activeId===y.id?' active':''}"
+      style="${activeId===y.id?'--tab-color:'+y.color+';--tab-glow:'+y.glow:''}"
+      onclick="(${onClick.toString()})('${y.id}')">${y.label}</button>
+  `).join('');
+}
+
+function renderSubjectGrid(year, gridId, detailId, openKey) {
+  const grid = document.getElementById(gridId);
+  const detail = document.getElementById(detailId);
+  grid.innerHTML = `<div class="subject-grid">${year.subjects.map((s,i) => `
+    <div class="subject-card reveal" style="--s-color:${s.color};--delay:${i*0.1}s"
+      onclick="toggleSubject('${gridId}','${detailId}','${openKey}',${i})"
+      tabindex="0" role="button" aria-label="Ver ${s.name}">
+      <span class="subject-icon" aria-hidden="true">${s.icon}</span>
+      <div class="subject-name">${s.name}</div>
+      <div class="subject-preview">${s.preview}</div>
+      <div class="subject-topics">${s.tags.map(t=>`<span class="subject-topic-tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('')}</div>`;
+  detail.innerHTML = '';
+  // re-observe new reveal elements
+  grid.querySelectorAll('.reveal').forEach((el,i) => {
+    el.style.transitionDelay = (i*0.08)+'s';
+    revealObserver.observe(el);
+  });
+  // init tilt
+  initTilt(grid);
+}
+
+window.toggleSubject = function(gridId, detailId, openKey, idx) {
+  const year = openKey === 'fund' ? fundYears.find(y=>y.id===fundActive) : medioYears.find(y=>y.id===medioActive);
+  const s = year.subjects[idx];
+  const detail = document.getElementById(detailId);
+  const curOpen = openKey === 'fund' ? fundOpenCard : medioOpenCard;
+  if (curOpen === idx) {
+    if (openKey==='fund') fundOpenCard=null; else medioOpenCard=null;
+    detail.innerHTML=''; return;
+  }
+  if (openKey==='fund') fundOpenCard=idx; else medioOpenCard=idx;
+  let html = `<div class="detail-panel">
+    <div class="detail-header">
+      <span class="detail-icon">${s.icon}</span>
+      <div class="detail-title">${s.name}</div>
+      <span class="detail-year-badge">${year.label}</span>
+      <button class="detail-close" onclick="toggleSubject('${gridId}','${detailId}','${openKey}',${idx})" aria-label="Fechar">✕</button>
+    </div>
+    <div class="detail-body">`;
+  for(const sec of s.sections) {
+    if(sec.title) html+=`<h4>${sec.title}</h4>`;
+    if(sec.text) html+=`<p>${sec.text}</p>`;
+    if(sec.formula) html+=`<div class="formula-block">${sec.formula.replace(/\n/g,'<br>')}</div>`;
+    if(sec.items) html+='<ul class="topic-list">'+sec.items.map(it=>`<li>${it}</li>`).join('')+'</ul>';
+    if(sec.fact) html+=`<div class="fact-box">💡 <strong>Sabia que?</strong> ${sec.fact}</div>`;
+  }
+  html+=`</div></div>`;
+  detail.innerHTML=html;
+  setTimeout(()=>detail.scrollIntoView({behavior:'smooth',block:'nearest'}),60);
+};
+
+function animatedSwitch(contentId, renderFn) {
+  const wrap = document.getElementById(contentId + 'Wrap') || document.getElementById(contentId).parentElement;
+  const inner = document.getElementById(contentId);
+  inner.style.animation = 'slideOutLeft 0.3s cubic-bezier(0.4,0,0.2,1) both';
+  setTimeout(() => {
+    renderFn();
+    inner.style.animation = 'slideInRight 0.35s cubic-bezier(0.4,0,0.2,1) both';
+  }, 300);
+}
+
+function switchFund(id) {
+  fundActive=id; fundOpenCard=null;
+  const year=fundYears.find(y=>y.id===id);
+  renderYearTabs(fundYears,'fundTabs',fundActive,switchFund);
+  animatedSwitch('fundContent', () => renderSubjectGrid(year,'fundContent','fundDetail','fund'));
+}
+function switchMedio(id) {
+  medioActive=id; medioOpenCard=null;
+  const year=medioYears.find(y=>y.id===id);
+  renderYearTabs(medioYears,'medioTabs',medioActive,switchMedio);
+  animatedSwitch('medioContent', () => renderSubjectGrid(year,'medioContent','medioDetail','medio'));
+}
+
+window.switchFund=switchFund; window.switchMedio=switchMedio;
+switchFund('ano6');
+switchMedio('em1');
+
+// ── EXPERIMENTOS ───────────────────────────────────────────────────────
+const experimentos = [
+  { icon:'🌋', name:'Vulcão de Bicarbonato', nivel:'Fácil', area:'Química',
+    materiais:['Bicarbonato de sódio (3 col. sopa)','Vinagre (100 ml)','Corante vermelho','Detergente (1 col. chá)'],
+    procedimento:'Monte um vulcão com argila ou papelão. Coloque bicarbonato, corante e detergente dentro. Adicione vinagre lentamente.',
+    explicacao:'A reação ácido-base entre vinagre (ácido acético) e bicarbonato (base) libera CO₂, criando espuma.',
+    formula:'CH₃COOH + NaHCO₃ → CH₃COONa + H₂O + CO₂↑',
+  },
+  { icon:'🌈', name:'Cromatografia com Hidrocor', nivel:'Fácil', area:'Química',
+    materiais:['Papel filtro ou papel de café','Hidrocores coloridos','Água','Copo'],
+    procedimento:'Desenhe um ponto com hidrocor a 1 cm da borda do papel. Coloque o papel no copo com 0,5 cm de água. Aguarde 10-15 min.',
+    explicacao:'Os pigmentos da tinta se separam porque têm afinidades diferentes pela água (fase móvel) e pelo papel (fase estacionária). É cromatografia em papel!',
+    formula:'',
+  },
+  { icon:'🥚', name:'Ovo na Garrafa', nivel:'Médio', area:'Física',
+    materiais:['Garrafa de vidro de boca larga','Ovo cozido descascado','Papel ou álcool','Fósforo (com ajuda de adulto)'],
+    procedimento:'Acenda um papel e jogue dentro da garrafa. Rapidamente coloque o ovo na boca da garrafa. O ovo será sugado para dentro!',
+    explicacao:'O fogo consome o oxigênio e aquece o ar. Ao se apagar, o ar interno esfria e a pressão interna cai, e a pressão externa maior empurra o ovo para dentro.',
+    formula:'P_ext > P_int → força resultante para dentro',
+  },
+  { icon:'🌿', name:'Fotossíntese Visível', nivel:'Médio', area:'Biologia',
+    materiais:['Planta aquática (elódea ou similar)','Béquer ou pote de vidro transparente','Água','Luz solar ou lâmpada forte'],
+    procedimento:'Coloque a planta no pote com água. Exponha à luz intensa. Observe as bolhas saindo das folhas.',
+    explicacao:'As bolhas são oxigênio (O₂) produzido pela fotossíntese! Mais luz = mais bolhas = mais fotossíntese. Pode comparar na sombra vs. luz direta.',
+    formula:'6CO₂ + 6H₂O + luz → C₆H₁₂O₆ + 6O₂',
+  },
+  { icon:'🧲', name:'Bússola Caseira', nivel:'Fácil', area:'Física',
+    materiais:['Agulha de costura','Ímã','Folha de isopor ou rolha','Pote com água'],
+    procedimento:'Magnetize a agulha esfregando o ímã 50x na mesma direção. Coloque a agulha sobre o isopor flutuando na água.',
+    explicacao:'A agulha magnetizada alinha-se com o campo magnético terrestre, apontando para o Norte Magnético. Assim funcionavam as antigas bússolas!',
+    formula:'',
+  },
+  { icon:'🔭', name:'Extração de DNA', nivel:'Avançado', area:'Biologia',
+    materiais:['Morango maduro','Álcool gelado','Sal','Detergente','Saquinho plástico','Filtro de café'],
+    procedimento:'Amasse o morango no saquinho. Adicione 1 pitada de sal + 2 col. de água + 1 col. chá de detergente. Filtre. Adicione álcool gelado lentamente. Veja o DNA precipitar!',
+    explicacao:'O sal desestabiliza o DNA, o detergente destrói as membranas celulares e o álcool precipita (solidifica) o DNA, que se torna visível como fios brancos.',
+    formula:'',
+  },
+];
+
+const labGrid = document.getElementById('labGrid');
+experimentos.forEach((exp, i) => {
+  const div = document.createElement('div');
+  div.className = 'exp-card reveal';
+  div.style.transitionDelay = (i * 0.08) + 's';
+  div.innerHTML=`
+    <div class="exp-play-overlay"><div class="exp-play-btn">▶</div></div>
+    <div style="font-size:1.8rem;margin-bottom:12px">${exp.icon}</div>
+    <div style="font-family:var(--font-d);font-size:1rem;font-weight:600;color:var(--fg);margin-bottom:6px">${exp.name}</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="font-size:0.65rem;font-family:var(--font-m);padding:2px 8px;border-radius:20px;background:var(--border);color:var(--accent)">${exp.area}</span>
+      <span style="font-size:0.65rem;font-family:var(--font-m);padding:2px 8px;border-radius:20px;background:rgba(245,158,11,0.1);color:var(--accent2);border:1px solid rgba(245,158,11,0.2)">${exp.nivel}</span>
+    </div>
+    <div style="font-size:0.8rem;color:var(--fg2);margin-bottom:12px"><strong style="color:var(--fg)">Materiais:</strong> ${exp.materiais.join(', ')}</div>
+    <div style="font-size:0.8rem;color:var(--fg2);margin-bottom:10px"><strong style="color:var(--fg)">Como fazer:</strong> ${exp.procedimento}</div>
+    <div style="background:var(--bg);border-left:3px solid var(--accent2);padding:10px 14px;border-radius:0 8px 8px 0;font-size:0.78rem;color:var(--fg2)">💡 ${exp.explicacao}</div>
+    ${exp.formula?`<div style="font-family:var(--font-m);font-size:0.8rem;color:var(--accent3);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-top:10px">${exp.formula}</div>`:''}
+  `;
+  labGrid.appendChild(div);
+  revealObserver.observe(div);
+});
+
+// ── QUIZ ───────────────────────────────────────────────────────────────
+const quizQs = [
+  {q:'Qual processo converte luz solar em energia química nas plantas?',opts:['Respiração','Fermentação','Fotossíntese','Digestão'],ans:2,exp:'Fotossíntese: 6CO₂ + 6H₂O + luz → C₆H₁₂O₆ + 6O₂'},
+  {q:'Qual é a fórmula molecular da água?',opts:['CO₂','H₂O','O₂','NaCl'],ans:1,exp:'A água é H₂O — dois átomos de hidrogênio e um de oxigênio.'},
+  {q:'Qual célula NÃO possui núcleo definido (procarionte)?',opts:['Célula animal','Célula vegetal','Fungo','Bactéria'],ans:3,exp:'Bactérias são procariontes — não têm núcleo delimitado por membrana.'},
+  {q:'A Lei de Ohm estabelece que:',opts:['V = R/I','I = V/R','R = V+I','P = V/I'],ans:1,exp:'Lei de Ohm: I = V/R (ou V = R·I). Corrente = Tensão ÷ Resistência.'},
+  {q:'O DNA é composto por quais bases nitrogenadas?',opts:['A,T,C,G','A,U,C,G','A,T,C,U','A,B,C,D'],ans:0,exp:'DNA: Adenina, Timina, Citosina e Guanina. RNA usa Uracila no lugar da Timina.'},
+  {q:'Qual bioma brasileiro é exclusivo do nosso país?',opts:['Savana','Tundra','Caatinga','Pradaria'],ans:2,exp:'A Caatinga é um bioma exclusivamente brasileiro, cobrindo o semiárido nordestino.'},
+  {q:'A fórmula E=mc² foi desenvolvida por:',opts:['Newton','Tesla','Einstein','Bohr'],ans:2,exp:'Albert Einstein desenvolveu essa equação na Teoria da Relatividade Especial (1905), relacionando massa e energia.'},
+  {q:'Qual é o valor do pH de uma solução neutra?',opts:['0','7','14','1'],ans:1,exp:'pH 7 = neutro. Abaixo de 7: ácido. Acima de 7: básico/alcalino.'},
+  {q:'O coração humano possui quantas câmaras?',opts:['2','3','4','6'],ans:2,exp:'4 câmaras: átrio direito, átrio esquerdo, ventrículo direito e ventrículo esquerdo.'},
+  {q:'Qual partícula define o elemento químico?',opts:['Nêutron','Elétron','Próton','Mésons'],ans:2,exp:'O número de prótons (número atômico Z) define o elemento. Ex: todo átomo com 6 prótons é Carbono.'},
+  {q:'A Primeira Lei de Newton é chamada de:',opts:['Lei da Ação e Reação','Lei da Gravitação','Lei da Inércia','Lei do Trabalho'],ans:2,exp:'A 1ª Lei de Newton diz que um corpo em repouso ou em MRU permanece assim se a força resultante for zero — Lei da Inércia.'},
+  {q:'Qual órgão produz insulina no corpo humano?',opts:['Fígado','Pâncreas','Rim','Tireoide'],ans:1,exp:'O pâncreas produz insulina (reduz a glicose sanguínea) e glucagon (aumenta a glicose), regulando a glicemia.'},
+];
+
+let qzIdx=0, qzScore=0, qzAnswered=false;
+const qzCard=document.getElementById('quizCienCard');
+
+function renderQuizCien() {
+  if(qzIdx>=quizQs.length) {
+    const pct=Math.round(qzScore/quizQs.length*100);
+    const msg=pct>=90?'🏆 Excelente! Você domina Ciências!':pct>=70?'🎉 Muito bem!':pct>=50?'👍 Bom, continue estudando!':'📚 Revise o conteúdo!';
+    qzCard.innerHTML=`<div style="text-align:center;padding:20px 0">
+      <div style="font-family:var(--font-d);font-size:3.5rem;font-weight:700;color:var(--accent);letter-spacing:-0.04em">${qzScore}/${quizQs.length}</div>
+      <div style="color:var(--fg2);font-size:0.9rem;margin-bottom:8px">${pct}% de acertos</div>
+      <div style="font-size:1rem;color:var(--fg);margin-bottom:24px;font-weight:500">${msg}</div>
+      <button onclick="qzIdx=0;qzScore=0;renderQuizCien()" style="background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 24px;font-size:0.9rem;font-weight:600;font-family:var(--font-b);cursor:pointer;width:100%;max-width:260px">Reiniciar Quiz</button>
+    </div>`;return;
+  }
+  const q=quizQs[qzIdx];
+  qzAnswered=false;
+  qzCard.innerHTML=`
+    <div style="font-family:var(--font-m);font-size:0.72rem;color:var(--fg2);margin-bottom:8px;letter-spacing:0.08em">QUESTÃO ${qzIdx+1} DE ${quizQs.length} · ACERTOS: ${qzScore}</div>
+    <div style="height:4px;background:var(--bg2);border-radius:4px;margin-bottom:22px;overflow:hidden"><div style="height:100%;width:${qzIdx/quizQs.length*100}%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width 0.4s"></div></div>
+    <div style="font-family:var(--font-d);font-size:1.1rem;font-weight:600;color:var(--fg);margin-bottom:20px;line-height:1.4;text-wrap:balance">${q.q}</div>
+    <div id="qzOpts" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+      ${q.opts.map((o,i)=>`<button onclick="answerQzCien(${i})" id="qzo${i}" style="background:var(--bg);border:1px solid var(--border);color:var(--fg);border-radius:10px;padding:13px 16px;text-align:left;font-size:0.88rem;font-family:var(--font-b);cursor:pointer;display:flex;align-items:center;gap:12px;transition:all 0.2s" onmouseover="if(!this.disabled)this.style.borderColor='var(--accent)'" onmouseout="if(!this.disabled&&!this.classList.contains('c')&&!this.classList.contains('w'))this.style.borderColor='var(--border)'"><span style="font-family:var(--font-m);font-size:0.72rem;background:var(--bg2);border-radius:6px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${['A','B','C','D'][i]}</span>${o}</button>`).join('')}
+    </div>
+    <div id="qzFb"></div>
+  `;
+}
+
+window.answerQzCien=function(idx) {
+  if(qzAnswered)return;
+  qzAnswered=true;
+  const q=quizQs[qzIdx];
+  const ok=idx===q.ans;
+  if(ok) {
+    qzScore++;
+    spawnConfetti();
+    animateConfetti();
+    qzCard.classList.add('flash-green');
+    setTimeout(()=>qzCard.classList.remove('flash-green'), 700);
+  } else {
+    qzCard.classList.add('shake');
+    setTimeout(()=>qzCard.classList.remove('shake'), 600);
+  }
+  document.querySelectorAll('#qzOpts button').forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===q.ans){btn.style.borderColor='var(--accent3)';btn.style.background='rgba(6,214,160,0.1)';btn.style.color='var(--accent3)';}
+    if(i===idx&&!ok){btn.style.borderColor='#f87171';btn.style.background='rgba(248,113,113,0.1)';btn.style.color='#f87171';}
+  });
+  document.getElementById('qzFb').innerHTML=`
+    <div style="padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:0.85rem;${ok?'background:rgba(6,214,160,0.1);color:var(--accent3);border:1px solid rgba(6,214,160,0.3)':'background:rgba(248,113,113,0.1);color:#f87171;border:1px solid rgba(248,113,113,0.3)'}">
+      ${ok?'✓ Correto!':'✗ Incorreto.'} ${q.exp}
+    </div>
+    <button onclick="qzIdx++;renderQuizCien()" style="background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px 24px;font-size:0.88rem;font-weight:600;font-family:var(--font-b);cursor:pointer;width:100%">${qzIdx+1<quizQs.length?'Próxima questão →':'Ver resultado'}</button>
+  `;
+};
+
+renderQuizCien();
+
+// ── INIT SCROLL REVEAL ─────────────────────────────────────────────────
+initReveal();
+
+// ══════════════════════════════════════════════════════════════════════
+// AUDIO SYSTEM — Web Audio API + Web Speech API
+// ══════════════════════════════════════════════════════════════════════
+let audioCtx = null;
+let ambientNodes = null;
+let ambientOn = false;
+let introPlayed = false;
+let currentUtterance = null;
+let speakingBtn = null;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch(e) {}
+  }
+  return audioCtx;
+}
+
+// ── SOUND: Chime (correct answer) ──────────────────────────────────────
+function playChime() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.15;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.3, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.start(start);
+      osc.stop(start + 0.4);
+    });
+  } catch(e) {}
+}
+
+// ── SOUND: Buzzer (wrong answer) ──────────────────────────────────────
+function playBuzzer() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sawtooth';
+    osc.frequency.value = 200;
+    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+// ── SOUND: Whoosh / power-up (page load) ─────────────────────────────
+function playWhoosh() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(200, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(800, ctx.currentTime + 0.6);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.65);
+  } catch(e) {}
+}
+
+// ── SOUND: Ambient lab bubbles ────────────────────────────────────────
+function startAmbient() {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    ambientNodes = [];
+
+    // White noise buffer
+    const bufSize = ctx.sampleRate * 2;
+    const noiseBuffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+    // Filtered noise (low bubbly rumble)
+    const noiseSource = ctx.createBufferSource();
+    noiseSource.buffer = noiseBuffer;
+    noiseSource.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 300;
+    filter.Q.value = 2;
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = 0.04;
+    noiseSource.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noiseSource.start();
+    ambientNodes.push(noiseSource, filter, noiseGain);
+
+    // Bubble pops — 3 oscillators at different rates
+    const bubblePops = [
+      { freq: 480, interval: 900, gain: 0.07 },
+      { freq: 620, interval: 1300, gain: 0.05 },
+      { freq: 380, interval: 700, gain: 0.06 },
+    ];
+    const timers = [];
+    bubblePops.forEach(({ freq, interval, gain: gv }) => {
+      function pop() {
+        if (!ambientOn) return;
+        try {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(freq * 1.6, ctx.currentTime + 0.08);
+          g.gain.setValueAtTime(gv, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+          o.start(ctx.currentTime);
+          o.stop(ctx.currentTime + 0.2);
+        } catch(e) {}
+        const jitter = interval + (Math.random() - 0.5) * interval * 0.4;
+        timers.push(setTimeout(pop, jitter));
+      }
+      const t = setTimeout(pop, Math.random() * interval);
+      timers.push(t);
+    });
+    ambientNodes._timers = timers;
+  } catch(e) {}
+}
+
+function stopAmbient() {
+  try {
+    if (ambientNodes) {
+      ambientNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch(e) {} });
+      if (ambientNodes._timers) ambientNodes._timers.forEach(t => clearTimeout(t));
+      ambientNodes = null;
+    }
+  } catch(e) {}
+}
+
+// ── AMBIENT BUTTON ────────────────────────────────────────────────────
+const ambBtn = document.createElement('button');
+ambBtn.id = 'amb-btn';
+ambBtn.title = 'Som ambiente de laboratório';
+ambBtn.setAttribute('aria-label', 'Ligar/desligar som ambiente');
+ambBtn.textContent = '🧪';
+ambBtn.style.cssText = `
+  position: fixed;
+  bottom: max(24px, env(safe-area-inset-bottom, 24px));
+  left: max(20px, env(safe-area-inset-left, 20px));
+  z-index: 200;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: rgba(7,26,13,0.75);
+  border: 1px solid rgba(34,197,94,0.3);
+  color: var(--fg);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s;
+`;
+ambBtn.addEventListener('click', () => {
+  getAudioCtx();
+  ambientOn = !ambientOn;
+  if (ambientOn) {
+    startAmbient();
+    ambBtn.style.borderColor = 'var(--accent)';
+    ambBtn.style.boxShadow = '0 0 16px rgba(34,197,94,0.4)';
+    ambBtn.textContent = '🔬';
+  } else {
+    stopAmbient();
+    ambBtn.style.borderColor = 'rgba(34,197,94,0.3)';
+    ambBtn.style.boxShadow = 'none';
+    ambBtn.textContent = '🧪';
+  }
+});
+document.body.appendChild(ambBtn);
+
+// ── PAGE LOAD WHOOSH (after first interaction) ────────────────────────
+document.addEventListener('click', function onFirstClick() {
+  document.removeEventListener('click', onFirstClick);
+  if (!introPlayed) {
+    introPlayed = true;
+    setTimeout(playWhoosh, 100);
+  }
+}, { once: true });
+
+// ── PATCH QUIZ for sound effects ──────────────────────────────────────
+const _origAnswer = window.answerQzCien;
+window.answerQzCien = function(idx) {
+  const q = quizQs[qzIdx];
+  const ok = idx === q.ans;
+  if (ok) playChime(); else playBuzzer();
+  _origAnswer(idx);
+};
+
+// ── TEXT-TO-SPEECH helpers ─────────────────────────────────────────────
+function getTTSText(subject) {
+  let text = subject.name + '. ' + subject.preview + '. ';
+  for (const sec of subject.sections) {
+    if (sec.title) text += sec.title + ': ';
+    if (sec.text) text += sec.text + ' ';
+    if (sec.items) text += sec.items.slice(0, 3).join('. ') + '. ';
+    if (sec.fact) text += 'Curiosidade: ' + sec.fact + ' ';
+    break; // only first section for brevity
+  }
+  return text.slice(0, 400);
+}
+
+function speakSubject(btn, text) {
+  if (!window.speechSynthesis) return;
+  if (speakingBtn === btn && window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    btn.textContent = '🔊';
+    btn.style.borderColor = 'var(--accent)';
+    speakingBtn = null;
+    return;
+  }
+  // Stop any current speech
+  window.speechSynthesis.cancel();
+  if (speakingBtn && speakingBtn !== btn) {
+    speakingBtn.textContent = '🔊';
+    speakingBtn.style.borderColor = 'var(--accent)';
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'pt-BR';
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+
+  // Try to pick a pt-BR voice
+  const voices = window.speechSynthesis.getVoices();
+  const ptVoice = voices.find(v => v.lang === 'pt-BR') || voices.find(v => v.lang.startsWith('pt'));
+  if (ptVoice) utterance.voice = ptVoice;
+
+  btn.textContent = '⏹';
+  btn.style.borderColor = 'var(--accent2)';
+  btn.style.boxShadow = '0 0 12px rgba(245,158,11,0.4)';
+  speakingBtn = btn;
+
+  utterance.onend = utterance.onerror = () => {
+    btn.textContent = '🔊';
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.boxShadow = 'none';
+    if (speakingBtn === btn) speakingBtn = null;
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+// ── INJECT TTS BUTTON into subject cards ─────────────────────────────
+// We patch renderSubjectGrid to add TTS buttons after render
+const _origRenderSubjectGrid = renderSubjectGrid;
+function renderSubjectGridWithTTS(year, gridId, detailId, openKey) {
+  _origRenderSubjectGrid(year, gridId, detailId, openKey);
+  const grid = document.getElementById(gridId);
+  grid.querySelectorAll('.subject-card').forEach((card, i) => {
+    const subject = year.subjects[i];
+    if (!subject) return;
+    const btn = document.createElement('button');
+    btn.className = 'tts-btn';
+    btn.setAttribute('aria-label', 'Ouvir ' + subject.name);
+    btn.title = 'Ouvir em voz alta';
+    btn.textContent = '🔊';
+    btn.style.cssText = `
+      position: absolute; top: 12px; right: 12px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--fg); font-size: 0.75rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; z-index: 2;
+    `;
+    btn.addEventListener('click', e => {
+      e.stopPropagation(); // don't open detail panel
+      speakSubject(btn, getTTSText(subject));
+    });
+    card.style.position = 'relative';
+    card.appendChild(btn);
+  });
+}
+
+// Override the global reference used by switchFund/switchMedio
+// by redefining the functions that call it
+function renderSubjectGrid(year, gridId, detailId, openKey) {
+  renderSubjectGridWithTTS(year, gridId, detailId, openKey);
+}
+
+// Re-trigger initial renders with TTS buttons
+switchFund('ano6');
+switchMedio('em1');
+</script>
+
+</body></html>
